@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ocean Spirit — Shearwater 39 model</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&family=Kaushan+Script&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#cfe0ea;font-family:'IBM Plex Sans',sans-serif;color:#1c2833}
+#c{display:block;width:100vw;height:100vh}
+#panel{position:absolute;top:12px;left:12px;background:rgba(250,248,243,.93);border:1px solid #1c2833;padding:12px 14px;width:244px;font-size:12px}
+h1{font-size:15px;margin:0;font-weight:600}
+.sub{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#5a6670;margin:2px 0 8px}
+table{width:100%;border-collapse:collapse;font-family:'IBM Plex Mono',monospace;font-size:11px}
+td{padding:1px 0}td:last-child{text-align:right}
+.btns{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 8px}
+button{font:500 11px 'IBM Plex Mono',monospace;background:#fff;border:1px solid #1c2833;color:#1c2833;padding:3px 7px;cursor:pointer}
+button:hover,button.on{background:#1c2833;color:#fff}
+label{display:inline-flex;align-items:center;gap:4px;margin:0 8px 3px 0;font-size:11.5px;cursor:pointer}
+.note{margin-top:8px;font-size:10.5px;color:#5a6670;line-height:1.4}
+#hint{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font:11px 'IBM Plex Mono',monospace;color:#3b4a56;background:rgba(250,248,243,.85);padding:3px 8px;white-space:nowrap}
+#mLayer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.mpin{position:absolute;left:0;top:0;display:flex;align-items:center;gap:4px;pointer-events:auto;cursor:pointer;white-space:nowrap;font:500 10.5px 'IBM Plex Mono',monospace;color:#1c2833;margin:-7px 0 0 -7px}
+.mpin i{width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #1c2833;flex:none}
+.mpin b{background:#1c2833;color:#fff;padding:0 4px;font-weight:500}
+.mpin .ml{background:rgba(250,248,243,.9);padding:1px 4px;border:1px solid rgba(28,40,51,.25)}
+.mpin.occ{opacity:.38}.mpin:hover,.mpin.sel{opacity:1;z-index:5000!important}.mpin.sel .ml{background:#1c2833;color:#fff}
+#mLayer.short .mpin .ml{display:none}#mLayer.short .mpin:hover .ml,#mLayer.short .mpin.sel .ml{display:inline}
+#mPanel{position:absolute;top:12px;right:12px;bottom:40px;width:300px;display:flex;flex-direction:column;background:rgba(250,248,243,.95);border:1px solid #1c2833;font-size:11.5px}
+#sPanel{position:absolute;top:12px;right:12px;bottom:40px;width:300px;display:flex;flex-direction:column;background:rgba(250,248,243,.95);border:1px solid #1c2833;font-size:11.5px}
+#sPanel .mh{display:flex;justify-content:space-between;align-items:baseline;padding:10px 12px 4px;border-bottom:1px solid #1c2833}#sPanel .mh b{font-size:14px;font-weight:600}#sPanel .mh span{font:10.5px 'IBM Plex Mono',monospace;color:#5a6670}
+.sbody{overflow-y:auto;flex:1;padding:4px 12px 10px}.sh{font-weight:600;margin:9px 0 3px;border-top:1px solid rgba(28,40,51,.15);padding-top:6px}
+.srow{display:grid;grid-template-columns:78px 1fr;align-items:center;column-gap:6px;font-size:11px}.srow input{width:100%;margin:2px 0}.srow b{grid-column:2;font:500 10.5px 'IBM Plex Mono',monospace;color:#1c2833;margin-top:-3px}
+#sPanel select{width:100%;box-sizing:border-box;font:11px 'IBM Plex Mono',monospace;margin:2px 0;padding:2px}
+#sStat div{color:#fff;font-weight:600;padding:4px 6px;margin:2px 0 4px}#sOut td{padding:1px 0;font-size:10.5px}#sOut tr.w td:last-child{color:#c0392b;font-weight:600}
+#sGZ,#sTr{width:100%;box-sizing:border-box;display:block;margin-top:6px;border:1px solid rgba(28,40,51,.2);background:#fff}
+#mPanel .mh{display:flex;justify-content:space-between;align-items:baseline;padding:10px 12px 4px}#mPanel .mh b{font-size:14px;font-weight:600}#mPanel .mh span{font:10.5px 'IBM Plex Mono',monospace;color:#5a6670}
+#mPanel .mf{padding:2px 12px 8px;border-bottom:1px solid #1c2833}#mPanel .mf label{font:11px 'IBM Plex Mono',monospace}
+#mPanel i{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none;margin-top:3px}
+.mlist{overflow-y:auto;flex:1}.mrow{padding:6px 12px;border-bottom:1px solid rgba(28,40,51,.12);cursor:pointer}.mrow:hover{background:#eef2f4}.mrow.sel{background:#e2eaef}
+.mrh{font-weight:600;margin-bottom:2px}.mrh b{display:inline-block;background:#1c2833;color:#fff;font:500 10px 'IBM Plex Mono',monospace;padding:0 4px;margin-right:6px}
+.mit{display:flex;gap:6px;margin:2px 0 0 2px}.mit em{display:block;font-style:normal;color:#5a6670;font-size:10.5px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="panel">
+  <h1>Ocean Spirit · SA32A</h1>
+  <div class="sub">SHEARWATER 39 · EXTERIOR v1.2</div>
+  <table>
+    <tr><td>LOD</td><td>12.00 m</td></tr>
+    <tr><td>LWL</td><td>10.30 m</td></tr>
+    <tr><td>Beam</td><td>3.90 m</td></tr>
+    <tr><td>Draft</td><td>1.80 m</td></tr>
+    <tr><td>Displacement</td><td>9 800 kg</td></tr>
+    <tr><td>Rig</td><td>Masthead cutter</td></tr>
+    <tr><td>Design</td><td>Dudley Dix</td></tr>
+    <tr><td>Builder</td><td>Nebe, Cape Town</td></tr>
+  </table>
+  <div class="btns">
+    <button data-v="iso">3/4</button><button data-v="side">Stbd side</button><button data-v="port">Port side</button>
+    <button data-v="bow">Bow</button><button data-v="stern">Stern</button><button data-v="top">Plan</button><button data-v="under">Underbody</button>
+  </div>
+  <label><input type="checkbox" id="tWater"> Water</label>
+  <label><input type="checkbox" id="tRig" checked> Rig</label>
+  <label><input type="checkbox" id="tNet" checked> Netting</label>
+  <label><input type="checkbox" id="tCanvas" checked> Canvas</label>
+  <label><input type="checkbox" id="tWire"> Wireframe</label>
+  <button id="bSim" style="width:100%;margin:2px 0 8px;padding:6px;font-size:12px;background:#1c6a96;color:#fff;border-color:#1c6a96">▶ Wave roll simulator</button>
+  <label><input type="checkbox" id="tSim"> <b>Wave sim</b></label>
+  <label><input type="checkbox" id="tMaint" checked> Maintenance</label>
+  <label><input type="checkbox" id="tLbl" checked> Pin labels</label>
+  <div class="note">Profile from the Dudley Dix sail plan (1:25); details, livery and fit-out from photos of Ocean Spirit. Hull sections from published dimensions and sister ships (Freyja, Shoestring, Bagheera).</div>
+</div>
+<div id="hint">drag = orbit · right-drag = pan · scroll = zoom</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+// ===== setup =====
+const canvas=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xcfe0ea);
+scene.fog=new THREE.Fog(0xcfe0ea,70,180);
+const camera=new THREE.PerspectiveCamera(38,1,0.1,500);
+const controls=new THREE.OrbitControls(camera,canvas);
+controls.enableDamping=true;
+scene.add(new THREE.HemisphereLight(0xeef6ff,0x4a5a68,0.85));
+const sun=new THREE.DirectionalLight(0xffffff,0.8);sun.position.set(-8,25,18);scene.add(sun);
+const fill=new THREE.DirectionalLight(0xffffff,0.4);fill.position.set(20,8,-18);scene.add(fill);
+
+const allMats=[];
+function mat(color,o={}){const m=new THREE.MeshStandardMaterial(Object.assign({color,roughness:0.6,metalness:0,side:THREE.DoubleSide},o));allMats.push(m);return m;}
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');draw(x,w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=8;return t;}
+const C={white:'#f2f0ea',af:'#8e2b1f',navy:'#1b2440',black:'#151515'};
+const M={
+  af:mat(0x8e2b1f,{roughness:0.85}),
+  gel:mat(0xeeebe3,{roughness:0.4}),
+  teakS:mat(0x9a6a3c,{roughness:0.75}),
+  teakD:mat(0x6e4524,{roughness:0.7}),
+  steel:mat(0xd3d8dd,{roughness:0.22,metalness:0.9}),
+  alu:mat(0xc9cdd1,{roughness:0.35,metalness:0.6}),
+  glass:mat(0x16212b,{roughness:0.08,metalness:0.4}),
+  navy:mat(0x1b2440,{roughness:0.9}),
+  wire:mat(0xa0a8b0,{roughness:0.3,metalness:0.8}),
+  rope:mat(0xc99a92,{roughness:0.9}),
+  dark:mat(0x26292c,{roughness:0.6}),
+  white:mat(0xf4f4f2,{roughness:0.5}),
+  bronze:mat(0x9c7a3c,{roughness:0.45,metalness:0.7}),
+  orange:mat(0xe0662a,{roughness:0.7}),
+  solar:mat(0x1a2a4a,{roughness:0.2,metalness:0.5}),
+  wood:mat(0x5a2e1a,{roughness:0.5}),
+};
+// teak deck texture (planks along x, 5 cm wide)
+const teakTex=canvasTex(512,512,(x,w,h)=>{x.fillStyle='#7a5230';x.fillRect(0,0,w,h);
+  for(let i=0;i<8;i++){x.fillStyle=i%2?'#74502f':'#80583a';x.fillRect(0,i*64+4,w,58);}
+  x.fillStyle='#2a1d14';for(let i=0;i<8;i++)x.fillRect(0,i*64,w,4);});
+teakTex.wrapS=teakTex.wrapT=THREE.RepeatWrapping;
+M.teak=mat(0xffffff,{map:teakTex,roughness:0.8});
+const deckUV=p=>[p[0]/1.6,p[2]/0.4];
+
+const G={hull:new THREE.Group(),deck:new THREE.Group(),rig:new THREE.Group(),canvas:new THREE.Group(),gear:new THREE.Group(),net:new THREE.Group()};
+const PIV={x:6.0,y:-0.1};const ship=new THREE.Group(),shipIn=new THREE.Group();ship.position.set(PIV.x,PIV.y,0);shipIn.position.set(-PIV.x,-PIV.y,0);
+ship.add(shipIn);scene.add(ship);Object.values(G).forEach(g=>shipIn.add(g));
+
+// ===== helpers =====
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function hermite(p){const n=p.length,m=[];
+  for(let i=0;i<n;i++){const a=p[Math.max(0,i-1)],b=p[Math.min(n-1,i+1)];m.push((b[1]-a[1])/(b[0]-a[0]));}
+  return x=>{if(x<=p[0][0])return p[0][1];if(x>=p[n-1][0])return p[n-1][1];
+    let i=0;while(x>p[i+1][0])i++;
+    const h=p[i+1][0]-p[i][0],t=(x-p[i][0])/h,t2=t*t,t3=t2*t;
+    return (2*t3-3*t2+1)*p[i][1]+(t3-2*t2+t)*h*m[i]+(-2*t3+3*t2)*p[i+1][1]+(t3-t2)*h*m[i+1];};}
+function gridMesh(rows,material,uvFn){const R=rows.length,C2=rows[0].length,pos=[],idx=[],uv=[];
+  rows.forEach(r=>r.forEach(p=>{pos.push(p[0],p[1],p[2]);if(uvFn)uv.push(...uvFn(p));}));
+  for(let i=0;i<R-1;i++)for(let j=0;j<C2-1;j++){const a=i*C2+j,b=(i+1)*C2+j,c=b+1,d=a+1;idx.push(a,b,d,b,c,d);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  if(uvFn)g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+  return new THREE.Mesh(g,material);}
+function fanMesh(pts,material,uvFn){const c=[0,0,0];pts.forEach(p=>{c[0]+=p[0];c[1]+=p[1];c[2]+=p[2];});c.forEach((v,i)=>c[i]=v/pts.length);
+  const pos=[...c],idx=[],uv=uvFn?[...uvFn(c)]:[];pts.forEach(p=>{pos.push(...p);if(uvFn)uv.push(...uvFn(p));});
+  for(let i=1;i<pts.length;i++)idx.push(0,i,i+1);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  if(uvFn)g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+  return new THREE.Mesh(g,material);}
+function cyl(a,b,r1,r2,material,seg=10){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),L=d.length();
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,L,seg),material);
+  m.position.copy(A).add(B).multiplyScalar(0.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return m;}
+function tube(pts,r,material){const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));
+  return new THREE.Mesh(new THREE.TubeGeometry(c,Math.max(16,pts.length*8),r,8,false),material);}
+function box(sx,sy,sz,p,material){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(...p);return m;}
+function wire(pts,r=0.007,group=G.rig,material=M.wire){for(let i=0;i<pts.length-1;i++)group.add(cyl(pts[i],pts[i+1],r,r,material,5));}
+function profile(pts,thick,material,z=0){const s=new THREE.Shape();s.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)s.lineTo(pts[i][0],pts[i][1]);
+  const g=new THREE.ExtrudeGeometry(s,{depth:thick,bevelEnabled:true,bevelThickness:thick*0.25,bevelSize:thick*0.3,bevelSegments:3,curveSegments:4});
+  g.translate(0,0,z-thick/2);g.computeVertexNormals();return new THREE.Mesh(g,material);}
+const lerp3=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+
+// ===== hull (x aft from stem head, y up from DWL, z to port) =====
+// profile measured from the Dix sail plan, freeboard cross-checked against Freyja / Ocean Spirit photos
+const LEN=11.42,RAKE=0.45,PLAN=0.3;          // transom foot on centreline; raked transom top at 11.87
+const sheer=hermite([[0,1.30],[1.4,1.22],[3.5,1.08],[5.6,1.0],[7.0,0.98],[8.5,0.97],[10.3,0.99],[11.42,1.02]]);
+const keelLine=hermite([[0,1.30],[0.3,1.04],[0.6,0.78],[1.0,0.38],[1.37,0],[2.48,-0.44],[3.53,-0.62],[4.62,-0.73],[6.68,-0.74],[8.07,-0.70],[9.2,-0.62],[10.25,-0.45],[10.9,-0.18],[11.42,0.05]]);
+const halfB=x=>x<=6.3?1.95*Math.pow(clamp(1-((6.3-x)/6.3)**2,0,1),0.75):1.95-0.62*((x-6.3)/5.12)**2;
+const tb=x=>0.08*clamp((x-7.5)/3.92,0,1);
+const Bs=x=>halfB(x)*(1-tb(x));
+const nFull=x=>x<6?1.7+1.1*(x/6):2.8-0.5*((x-6)/5.42);
+const rakeW=x=>clamp((x-10.7)/0.72,0,1)**2;
+const xd=(x,z)=>{const b=Bs(x)||1;return x+rakeW(x)*(RAKE-PLAN*(z/b)**2);};
+const deckY=(x,z)=>{const b=Bs(x);return sheer(x)+(b>1e-4?0.1*Math.min(1,b/1.2)*Math.max(0,1-(z/b)**2):0);};
+function hullPt(x,a){
+  const s=sheer(x),D=keelLine(x),H=Math.max(s-D,0),B=halfB(x),n=nFull(x);
+  const phi=(1-Math.abs(a))*Math.PI/2,c=Math.cos(phi),sn=Math.sin(phi);
+  const z=B*Math.pow(c,2/n)*(1-tb(x)*Math.pow(1-sn,4));
+  const y=s-H*Math.pow(sn,2/n);
+  const t=H>1e-6?(y-D)/H:1,b=Bs(x)||1;
+  return [x+rakeW(x)*(RAKE*t-PLAN*(z/b)**2),y,a<0?z:-z];
+}
+const NS=220,NA=40,hullRows=[];
+for(let i=0;i<=NS;i++){const x=LEN*i/NS,row=[];for(let j=0;j<=2*NA;j++)row.push(hullPt(x,-1+j/NA));hullRows.push(row);}
+
+// ---- hull side textures: antifouling, navy boot stripe, navy cove line + arrow, lettering ----
+const UX0=-0.3,UX1=12.2,UY0=-0.9,UY1=1.5,TW=4096,TH=1024;
+const pxX=x=>(x-UX0)/(UX1-UX0)*TW,pxY=y=>(UY1-y)/(UY1-UY0)*TH;
+const sx=TW/(UX1-UX0),sy=TH/(UY1-UY0);
+function text(ctx,str,xm,ym,hm,font,color,mirror,align='center'){
+  ctx.save();ctx.translate(pxX(xm),pxY(ym));ctx.scale(mirror?-1:1,sy/sx);
+  ctx.font=`${Math.round(hm*sx)}px ${font}`;ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='middle';
+  ctx.fillText(str,0,0);ctx.restore();}
+const SCRIPT='"Kaushan Script","Segoe Script","Brush Script MT",cursive';
+function sideTex(mirror){return canvasTex(TW,TH,(ctx,w,h)=>{
+  ctx.fillStyle=C.white;ctx.fillRect(0,0,w,h);
+  ctx.fillStyle=C.af;ctx.fillRect(0,pxY(0.06),w,h);
+  ctx.fillStyle=C.navy;ctx.fillRect(0,pxY(0.16),w,pxY(0.085)-pxY(0.16));
+  // cove line following sheer, arrow at forward end
+  ctx.strokeStyle=C.navy;ctx.lineWidth=0.028*sy;ctx.beginPath();
+  for(let x=0.95;x<=11.5;x+=0.05){const X=pxX(x),Y=pxY(sheer(x)-0.15);x<1?ctx.moveTo(X,Y):ctx.lineTo(X,Y);}ctx.stroke();
+  const ax=pxX(0.95),ay=pxY(sheer(0.95)-0.15);ctx.fillStyle=C.navy;ctx.beginPath();
+  ctx.moveTo(ax-0.12*sx,ay);ctx.lineTo(ax+0.05*sx,ay-0.045*sy);ctx.lineTo(ax+0.02*sx,ay);ctx.lineTo(ax+0.05*sx,ay+0.045*sy);ctx.closePath();ctx.fill();
+  text(ctx,'Ocean Spirit',3.0,sheer(3)-0.42,0.36,SCRIPT,C.black,mirror);
+  text(ctx,'SA32A',10.55,sheer(10.55)-0.24,0.17,'bold "IBM Plex Sans",Arial,sans-serif',C.navy,mirror);
+});}
+const sideUV=p=>[(p[0]-UX0)/(UX1-UX0),(p[1]-UY0)/(UY1-UY0)];
+const hullPort=mat(0xffffff,{roughness:0.35}),hullStbd=mat(0xffffff,{roughness:0.35});
+function paintHull(){hullPort.map=sideTex(false);hullStbd.map=sideTex(true);hullPort.needsUpdate=hullStbd.needsUpdate=true;
+  transomMat.map=transomTex();transomMat.needsUpdate=true;
+  coverMat.map=coverTex();coverMat.needsUpdate=true;}
+G.hull.add(gridMesh(hullRows.map(r=>r.slice(0,NA+1)),hullPort,sideUV),gridMesh(hullRows.map(r=>r.slice(NA)),hullStbd,sideUV));
+// transom
+const TZ=1.45,transomUV=p=>[(TZ-p[2])/(2*TZ),(p[1]+0.1)/1.3];
+function transomTex(){return canvasTex(1024,512,(ctx,w,h)=>{
+  const Y=y=>(1.2-y)/1.3*h;ctx.fillStyle=C.white;ctx.fillRect(0,0,w,h);
+  ctx.fillStyle=C.af;ctx.fillRect(0,Y(0.06),w,h);ctx.fillStyle=C.navy;ctx.fillRect(0,Y(0.16),w,Y(0.085)-Y(0.16));
+  ctx.save();ctx.translate(w*0.25,Y(0.55));ctx.scale(1,(h/1.3)/(w/2.9));ctx.font=`${Math.round(0.16*w/2.9)}px ${SCRIPT}`;
+  ctx.fillStyle='#3a3f48';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('OceanSpirit',0,0);ctx.restore();});}
+const transomMat=mat(0xffffff,{roughness:0.35});
+{const top=[];for(let k=0;k<=24;k++){const b=Bs(LEN),z=-b+2*b*k/24;top.push([xd(LEN,z),deckY(LEN,z),z]);}
+ const ring=hullRows[NS].concat(top.slice(1,-1));G.hull.add(fanMesh(ring.concat([ring[0]]),transomMat,transomUV));}
+
+// ---- appendages (from sail plan) ----
+function foil(r,t,material){const P=24;
+  const ring=s=>{const up=[];for(let k=0;k<=P;k++){const xc=(1-Math.cos(Math.PI*k/P))/2;
+      const yt=5*s.t*(0.2969*Math.sqrt(xc)-0.126*xc-0.3516*xc*xc+0.2843*xc**3-0.1036*xc**4);up.push([s.x+xc*s.c,s.y,yt*s.c]);}
+    const lo=up.slice(1,-1).reverse().map(p=>[p[0],p[1],-p[2]]);return up.concat(lo,[up[0]]);};
+  const R0=ring(r),R1=ring(t);const g=new THREE.Group();g.add(gridMesh([R0,R1],material),fanMesh(R1,material));return g;}
+// keel: raked LE, vertical TE at 8.07, flat bottom at draft 1.80
+G.hull.add(foil({x:4.40,y:-0.45,c:3.67,t:0.12},{x:5.63,y:-1.80,c:2.44,t:0.10},M.af));
+// skeg with concave leading edge
+G.hull.add(profile([[10.2,-0.28],[10.36,-0.55],[10.55,-0.86],[10.72,-1.18],[10.82,-1.48],[11.06,-1.50],[11.48,0.02],[11.45,0.14],[10.8,-0.08]],0.12,M.af));
+// transom-hung rudder: head runs up the transom face to deck level
+{const rud=[[11.10,-1.50],[11.50,0.04],[11.52,0.12]];
+ for(let k=1;k<=6;k++){const t=k/6;rud.push([11.52+(11.90-11.52)*t,0.12+(0.98-0.12)*t]);}
+ rud.push([11.99,0.98],[11.96,0.2],[11.86,-0.6],[11.76,-1.38],[11.68,-1.50]);
+ G.hull.add(profile(rud,0.08,M.af));
+ // white rudder head above the boot top
+ const head=[[11.52,0.16],[11.90,0.98],[11.99,0.98],[11.96,0.16]];G.hull.add(profile(head,0.085,M.gel));
+ for(const y of [0.35,0.75])G.gear.add(box(0.2,0.025,0.14,[xd(LEN,0)-0.25+0.42*(y-0.05)/0.95+0.07,y,0],M.steel));}
+// prop shaft, strut and 3-blade prop
+G.hull.add(cyl([8.25,-0.66,0],[9.5,-0.86,0],0.025,0.025,M.steel,8),cyl([9.1,-0.55,0],[9.18,-0.83,0],0.03,0.022,M.bronze,8));
+{const p=new THREE.Group();p.position.set(9.52,-0.865,0);p.rotation.z=-0.16;
+ p.add(cyl([-0.06,0,0],[0.08,0,0],0.05,0.035,M.bronze,12));
+ for(let k=0;k<3;k++){const b=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),M.bronze);b.scale.set(0.035,0.16,0.1);b.position.set(0,0.13,0);b.rotation.y=0.5;
+   const h=new THREE.Group();h.add(b);h.rotation.x=k*2*Math.PI/3;p.add(h);}
+ G.hull.add(p);}
+
+// ===== deck + cockpit =====
+const CK0=8.9,FW0=9.0;
+const cockW=x=>x<CK0?0:x<=10.3?0.85:x<11.15?0.85*Math.sqrt(Math.max(0,1-((x-10.3)/0.85)**2)):0;
+const footW=x=>{if(x<FW0)return 0;const ch=x<=9.95?0.3:0,rw=Math.sqrt(Math.max(0,0.46**2-(x-10.2)**2));return Math.max(ch,rw);};
+const seatY=x=>sheer(x)-0.42,soleY=x=>sheer(x)-0.82;
+const dxs=[];for(let i=0;i*0.05<LEN-1e-6;i++)dxs.push(Math.round(i*5)/100);dxs.push(LEN,CK0-1e-4,FW0-1e-4);dxs.sort((a,b)=>a-b);
+const R={dP:[],dS:[],sP:[],sS:[],sole:[],wP:[],wS:[],fP:[],fS:[]};const K=12;
+for(const x of dxs){const b=Bs(x),w=Math.min(cockW(x),b),f=footW(x),sy0=seatY(x),so=soleY(x);
+  const P=(z,y)=>[xd(x,z),y,z];
+  R.dP.push([...Array(K+1)].map((_,k)=>{const z=b-(b-w)*k/K;return P(z,deckY(x,z));}));
+  R.dS.push([...Array(K+1)].map((_,k)=>{const z=-w-(b-w)*k/K;return P(z,deckY(x,z));}));
+  R.sP.push([...Array(7)].map((_,k)=>{const z=w-(w-f)*k/6;return P(z,sy0);}));
+  R.sS.push([...Array(7)].map((_,k)=>{const z=-f-(w-f)*k/6;return P(z,sy0);}));
+  R.sole.push([...Array(7)].map((_,k)=>{const z=f-2*f*k/6;return P(z,so);}));
+  const inC=cockW(x-1e-3)>0||cockW(x+1e-3)>0,inF=footW(x-1e-3)>0||footW(x+1e-3)>0;
+  const wb=inC?sy0:deckY(x,w),fb=inF?so:sy0;
+  R.wP.push([P(w,deckY(x,w)),P(w,wb)]);R.wS.push([P(-w,deckY(x,-w)),P(-w,wb)]);
+  R.fP.push([P(f,sy0),P(f,fb)]);R.fS.push([P(-f,sy0),P(-f,fb)]);}
+G.deck.add(gridMesh(R.dP,M.teak,deckUV),gridMesh(R.dS,M.teak,deckUV),gridMesh(R.sP,M.teak,deckUV),gridMesh(R.sS,M.teak,deckUV),gridMesh(R.sole,M.teak,deckUV),
+  gridMesh(R.wP,M.gel),gridMesh(R.wS,M.gel),gridMesh(R.fP,M.gel),gridMesh(R.fS,M.gel));
+// teak caprail
+for(const side of [1,-1]){const pts=[];for(let x=0.05;x<=LEN+1e-6;x+=0.2){const b=Bs(x);pts.push([xd(x,b),sheer(x)+0.035,side*(b-0.015)]);}G.deck.add(tube(pts,0.035,M.teakS));}
+
+// ===== coachroof (3.28 → 8.9 from sail plan) =====
+const CR0=3.28,CR1=8.9;
+const roofY=x=>1.42-0.02*(x-CR0)/(CR1-CR0);
+const roofTop=(x,z)=>roofY(x)+0.06*Math.max(0,1-(z/0.99)**2);
+function outlineCR(hw,fr){const p=[],xF=CR0+0.3,xA=CR1;
+  for(let k=0;k<=14;k++)p.push([xA-(xA-xF)*k/14,-hw]);
+  for(let k=1;k<12;k++){const th=-Math.PI/2+Math.PI*k/12;p.push([xF-fr*Math.cos(th),hw*Math.sin(th)]);}
+  for(let k=0;k<=14;k++)p.push([xF+(xA-xF)*k/14,hw]);
+  for(let k=1;k<6;k++)p.push([xA,hw-2*hw*k/6]);
+  p.push(p[0]);return p;}
+{const base=outlineCR(1.05,0.3),top=outlineCR(0.99,0.24);
+ G.deck.add(gridMesh(base.map((p,i)=>[[p[0],deckY(p[0],p[1])-0.03,p[1]],[top[i][0],roofY(top[i][0]),top[i][1]]]),M.gel));
+ const mid=(CR0+CR1)/2,r1=top.map(p=>[p[0],roofY(p[0]),p[1]]),r2=top.map(p=>{const x=mid+(p[0]-mid)*0.55;return [x,roofY(x)+0.05,p[1]*0.55];}),c=[mid,roofY(mid)+0.06,0];
+ G.deck.add(gridMesh([r1,r2,r2.map(()=>c)],M.teak,deckUV));}
+// 6 oval portholes per side (sail plan positions)
+const discG=new THREE.CylinderGeometry(1,1,1,40);discG.rotateX(Math.PI/2);
+const pFrame=mat(0x2a3431,{roughness:0.5}),pGlass=mat(0x2f6b62,{roughness:0.05,metalness:0.35});
+for(const x of [3.78,4.71,5.63,6.53,7.46,8.34])for(const side of [1,-1]){
+  const yb=deckY(x,1.05),yt=roofY(x),y=(yb+yt)/2,a=Math.atan2(0.06,yt-yb);
+  const g=new THREE.Group();g.position.set(x,y,side*1.02);g.rotation.x=-side*a;
+  const fr=new THREE.Mesh(discG,pFrame);fr.scale.set(0.21,0.095,0.03);fr.position.z=side*0.008;
+  const gl=new THREE.Mesh(discG,pGlass);gl.scale.set(0.17,0.07,0.03);gl.position.z=side*0.016;
+  g.add(fr,gl);G.deck.add(g);}
+// teak handrails along coachroof edges
+for(const s of [1,-1]){G.deck.add(box(4.6,0.045,0.05,[6.4,roofTop(6.4,0.85)+0.09,s*0.86],M.teakS));
+  for(let x=4.3;x<=8.6;x+=0.6)G.deck.add(box(0.06,0.09,0.05,[x,roofTop(x,0.85)+0.045,s*0.86],M.teakS));}
+// companionway + sliding hatch
+{const yb=deckY(CR1,0),yt=roofY(CR1);G.deck.add(box(0.04,yt-yb,0.66,[CR1+0.02,(yb+yt)/2,0],M.teakS),box(0.05,yt-yb-0.06,0.52,[CR1+0.025,(yb+yt)/2-0.02,0],M.teakD));
+ G.deck.add(box(1.0,0.07,0.74,[8.4,roofTop(8.4,0)+0.04,0],M.teakS));}
+// forehatch (teak, on forward coachroof)
+G.deck.add(box(0.62,0.08,0.62,[3.75,roofTop(3.75,0)+0.03,0],M.teakS));
+// liferaft canister, butterfly skylight with stainless bars, teak deck box
+G.deck.add(box(0.72,0.34,0.5,[5.45,roofTop(5.45,0)+0.17,0],M.white));
+{const sx0=6.45,sy0=roofTop(sx0,0);G.deck.add(box(1.0,0.14,0.82,[sx0,sy0+0.07,0],M.teakS));
+ for(const s of [1,-1]){const l=new THREE.Group();l.position.set(sx0,sy0+0.17,s*0.21);l.rotation.x=s*0.2;
+   l.add(box(0.96,0.035,0.42,[0,0,0],M.teakS),box(0.84,0.02,0.32,[0,0.012,0],M.glass));
+   for(let k=0;k<5;k++)l.add(cyl([-0.4,0.035,-0.13+k*0.065],[0.4,0.035,-0.13+k*0.065],0.008,0.008,M.steel,5));G.deck.add(l);}}
+G.deck.add(box(0.85,0.32,1.0,[7.55,roofTop(7.55,0)+0.16,0],M.teakS));
+// dorades with stainless guards, mast pulpits
+function dorade(x,z){const y=roofTop(x,z);G.deck.add(box(0.3,0.12,0.24,[x,y+0.06,z],M.teakS));
+  G.deck.add(cyl([x,y+0.12,z],[x,y+0.26,z],0.055,0.055,M.white));const m=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.06,0.12,12),M.white);m.position.set(x-0.05,y+0.31,z);m.rotation.z=Math.PI/2;G.deck.add(m);
+  G.gear.add(tube([[x-0.18,y+0.12,z],[x-0.18,y+0.4,z],[x+0.18,y+0.4,z],[x+0.18,y+0.12,z]],0.012,M.steel));}
+for(const s of [1,-1]){dorade(4.25,s*0.7);dorade(8.6,s*0.72);}
+// winches
+const winch=(x,z,y,r)=>G.gear.add(cyl([x,y,z],[x,y+0.16,z],r,r*0.8,M.steel,16));
+for(const s of [1,-1]){winch(8.65,s*0.45,roofTop(8.65,0.45),0.06);winch(9.15,s*1.18,deckY(9.15,1.18),0.09);winch(10.9,s*1.0,deckY(10.9,1.0),0.07);}
+
+// ===== foredeck: bowsprit, windlass, furler drums, pulpit =====
+G.gear.add(box(1.15,0.08,0.34,[-0.2,1.34,0],M.teakS),box(0.3,0.1,0.18,[-0.66,1.3,0],M.steel));
+G.gear.add(cyl([-0.72,1.3,0],[1.1,0.27,0],0.012,0.012,M.wire,6));       // bobstay
+{const y=deckY(1.0,0);G.gear.add(box(0.36,0.22,0.24,[1.05,y+0.11,0],M.white),cyl([1.05,y+0.14,-0.24],[1.05,y+0.14,0.24],0.06,0.06,M.alu,14));
+ G.gear.add(box(0.12,0.3,0.14,[1.4,deckY(1.4,0)+0.15,0],M.teakS));}
+// pulpit (double rail) + stanchions + lifelines
+const TOP=0.62,MID=0.32;
+const pulTop=[[1.35,1.36+TOP,0.87],[0.6,1.38+TOP,0.55],[-0.1,1.4+TOP,0.25],[-0.62,1.42+TOP,0],[-0.1,1.4+TOP,-0.25],[0.6,1.38+TOP,-0.55],[1.35,1.36+TOP,-0.87]];
+const pulMid=pulTop.map(p=>[p[0],p[1]-0.3,p[2]]);
+G.gear.add(tube(pulTop,0.016,M.steel),tube(pulMid,0.014,M.steel));
+for(const s of [1,-1])G.gear.add(cyl([1.35,deckY(1.35,0.87),s*0.87],[1.35,1.36+TOP,s*0.87],0.014,0.014,M.steel,6),cyl([0.6,deckY(0.6,0.45),s*0.45],[0.6,1.38+TOP,s*0.55],0.014,0.014,M.steel,6));
+G.gear.add(cyl([-0.62,1.38,0],[-0.62,1.42+TOP,0],0.014,0.014,M.steel,6));
+const sxs=[2.4,3.9,5.4,6.9,8.4,9.9],pzOf=x=>Bs(x)-0.08;
+const sideTop={},sideBot={};
+for(const s of [1,-1]){const tops=[[1.35,1.36+TOP,s*0.87]],mids=[[1.35,1.36+MID,s*0.87]];
+  for(const x of sxs){const z=s*pzOf(x),y=deckY(x,z);G.gear.add(cyl([x,y,z],[x,y+TOP,z],0.013,0.011,M.steel,6));tops.push([x,y+TOP,z]);mids.push([x,y+MID,z]);}
+  const z=s*pzOf(10.9);tops.push([10.9,deckY(10.9,z)+TOP,z]);mids.push([10.9,deckY(10.9,z)+MID,z]);
+  wire(tops,0.008,G.gear,M.rope);wire(mids,0.006,G.gear);sideTop[s]=tops;}
+// pushpit
+const pushTop=[];{const pz=pzOf(10.9);pushTop.push([10.9,deckY(10.9,pz)+TOP,pz]);
+ for(const z of [1.05,0.75,0.4,0,-0.4,-0.75,-1.05])pushTop.push([xd(LEN,z)-0.16,deckY(LEN,z)+TOP,z]);
+ pushTop.push([10.9,deckY(10.9,-pz)+TOP,-pz]);G.gear.add(tube(pushTop,0.016,M.steel),tube(pushTop.map(p=>[p[0],p[1]-0.3,p[2]]),0.014,M.steel));
+ for(const p of pushTop.filter((_,i)=>i%2===0)){const y0=p[0]>11?deckY(LEN,p[2]):deckY(p[0],p[2]);G.gear.add(cyl([p[0],y0,p[2]],p,0.014,0.014,M.steel,6));}}
+
+// ===== netting on lifelines, pulpit and pushpit =====
+const netTex=canvasTex(128,128,(x,w,h)=>{x.clearRect(0,0,w,h);x.strokeStyle='rgba(226,214,188,1)';x.lineWidth=5;
+  x.beginPath();x.moveTo(0,0);x.lineTo(w,h);x.moveTo(w,0);x.lineTo(0,h);x.stroke();});
+netTex.wrapS=netTex.wrapT=THREE.RepeatWrapping;
+const netMat=new THREE.MeshStandardMaterial({map:netTex,transparent:true,alphaTest:0.35,side:THREE.DoubleSide,roughness:0.9});allMats.push(netMat);
+function netStrip(topPts,botY){const dense=[];for(let i=0;i<topPts.length-1;i++)for(let k=0;k<6;k++)dense.push(lerp3(topPts[i],topPts[i+1],k/6));dense.push(topPts[topPts.length-1]);
+  let L=0;const pos=[],uv=[],idx=[];dense.forEach((p,i)=>{if(i)L+=Math.hypot(p[0]-dense[i-1][0],p[2]-dense[i-1][2]);const yb=botY(p);
+    pos.push(p[0],yb,p[2],p[0],p[1],p[2]);uv.push(L/0.14,0,L/0.14,(p[1]-yb)/0.14);});
+  for(let i=0;i<dense.length-1;i++){const a=2*i;idx.push(a,a+2,a+1,a+1,a+2,a+3);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+  G.net.add(new THREE.Mesh(g,netMat));}
+const botAt=p=>p[0]<0.2?1.39:(p[0]>11.3?deckY(LEN,p[2]):deckY(p[0],p[2]))+0.03;
+for(const s of [1,-1])netStrip(sideTop[s],botAt);
+netStrip(pulTop,botAt);netStrip(pushTop,botAt);
+
+// ===== cockpit: pedestal, chartplotter hood, wooden wheel =====
+{const px=9.98,sole=soleY(px);G.gear.add(cyl([px,sole,0],[px,sole+0.88,0],0.06,0.05,M.gel,14));
+ G.gear.add(box(0.2,0.32,0.4,[px-0.02,sole+1.06,0],M.white),box(0.02,0.2,0.3,[px-0.125,sole+1.06,0],M.glass));
+ G.gear.add(tube([[px+0.05,sole+0.5,0.25],[px-0.15,sole+1.0,0.26],[px-0.15,sole+1.0,-0.26],[px+0.05,sole+0.5,-0.25]],0.014,M.steel));
+ const wc=[px+0.13,sole+0.62,0],wh=new THREE.Mesh(new THREE.TorusGeometry(0.44,0.028,10,48),M.wood);wh.position.set(...wc);wh.rotation.y=Math.PI/2;G.gear.add(wh);
+ G.gear.add(cyl([px,wc[1],0],wc,0.04,0.04,M.steel,10));
+ for(let k=0;k<8;k++){const a=k*Math.PI/4,c=Math.cos(a),s=Math.sin(a);G.gear.add(cyl(wc,[wc[0],wc[1]+0.56*s,0.56*c],0.016,0.022,M.wood,6));}}
+
+const wgen=new THREE.Group();
+for(let k=0;k<3;k++){const bl=box(0.02,0.55,0.07,[0,0.3,0],M.white);const h=new THREE.Group();h.add(bl);h.rotation.x=k*2*Math.PI/3;wgen.add(h);}
+// ===== stern: arch with solar panel + radome, wind generator, outboard, lifebuoy =====
+{const yd=x=>deckY(Math.min(x,LEN),0.95),archY=2.35;
+ for(const s of [1,-1]){G.gear.add(tube([[10.95,yd(10.95),s*1.08],[11.1,1.6,s*1.02],[11.25,archY,s*0.95]],0.024,M.steel));
+   G.gear.add(tube([[11.62,deckY(LEN,0.9),s*0.9],[11.68,1.6,s*0.93],[11.7,archY,s*0.95]],0.024,M.steel));
+   G.gear.add(cyl([11.25,archY,s*0.95],[11.7,archY,s*0.95],0.022,0.022,M.steel,8));}
+ G.gear.add(cyl([11.25,archY,0.95],[11.25,archY,-0.95],0.022,0.022,M.steel,8),cyl([11.7,archY,0.95],[11.7,archY,-0.95],0.022,0.022,M.steel,8));
+ const sp=box(0.9,0.035,1.55,[11.48,archY+0.06,0],M.solar);sp.rotation.z=0.06;G.gear.add(sp,box(0.94,0.025,1.6,[11.48,archY+0.035,0],M.alu));
+ G.gear.add(tube([[11.75,archY,-0.95],[11.95,archY+0.3,-0.95],[11.95,archY+0.65,-0.95]],0.02,M.steel),cyl([11.95,archY+0.65,-0.95],[11.95,archY+0.88,-0.95],0.3,0.28,M.white,24));
+ // wind generator on port quarter pole
+ const wx=10.75,wz=1.05,y0=deckY(wx,wz),y1=y0+2.7;G.gear.add(cyl([wx,y0,wz],[wx,y1,wz],0.03,0.03,M.steel,8),cyl([wx-0.25,y1+0.05,wz],[wx+0.22,y1+0.05,wz],0.06,0.05,M.white,12));
+ wgen.position.set(wx-0.27,y1+0.05,wz);G.gear.add(wgen);
+ // outboard on port pushpit, lifebuoy starboard
+ const ox=11.45,oz=1.12,oy=deckY(LEN,1.0)+0.35;G.gear.add(box(0.32,0.42,0.28,[ox+0.05,oy+0.15,oz+0.12],M.dark),cyl([ox+0.05,oy-0.05,oz+0.12],[ox+0.05,oy-0.75,oz+0.12],0.04,0.04,M.dark,8));
+ const lb=new THREE.Mesh(new THREE.TorusGeometry(0.3,0.06,10,28),M.orange);lb.position.set(11.0,deckY(11,1)+0.45,-1.16);G.gear.add(lb);}
+
+// ===== rig =====
+const mX=4.9,mTop=16.9;
+{G.rig.add(cyl([mX,1.4,0],[mX,mTop,0],0.11,0.075,M.alu,16),box(0.32,0.08,0.12,[mX+0.05,mTop,0],M.alu),cyl([mX+0.1,mTop,0],[mX+0.1,mTop+1.0,0],0.006,0.004,M.dark,4));
+ for(const s of [1,-1])G.gear.add(tube([[mX-0.2,roofTop(mX-0.2,0.55),s*0.55],[mX-0.2,roofTop(mX,0.55)+0.7,s*0.55],[mX+0.2,roofTop(mX,0.55)+0.7,s*0.55],[mX+0.2,roofTop(mX+0.2,0.55),s*0.55]],0.016,M.steel));
+ const s1=7.5,s2=12.2;
+ for(const s of [1,-1]){const t1=[mX+0.08,s1,s*1.35],t2=[mX+0.06,s2,s*0.88];
+   G.rig.add(cyl([mX,s1,0],t1,0.03,0.02,M.alu,6),cyl([mX,s2,0],t2,0.025,0.018,M.alu,6));
+   const cp=[mX+0.1,deckY(mX+0.1,1.5),s*1.5];
+   wire([cp,t1,t2,[mX,16.6,s*0.07]],0.009);wire([t1,[mX,s2,s*0.07]],0.008);
+   wire([[mX-0.5,deckY(mX-0.5,1.48),s*1.48],[mX,s1,s*0.08]],0.008);wire([[mX+0.6,deckY(mX+0.6,1.48),s*1.48],[mX,s1,s*0.08]],0.008);
+   wire([[mX,s2-0.3,s*0.07],[9.6,deckY(9.6,1.2),s*1.2]],0.006);}            // running backstays
+ const fsH=[mX,mTop-0.15,0],fsT=[-0.7,1.42,0],isH=[mX,11.8,0],isT=[0.75,deckY(0.75,0)+0.1,0],bs=[11.88,1.05,0];
+ wire([fsH,fsT],0.01);wire([isH,isT],0.009);wire([[mX,mTop-0.1,0],bs],0.009);
+ G.rig.add(cyl([-0.7,1.38,0],[-0.7,1.5,0],0.1,0.1,M.dark,16),cyl([0.75,isT[1]-0.08,0],[0.75,isT[1]+0.05,0],0.09,0.09,M.dark,16));
+ // furled headsails in navy UV covers
+ G.rig.add(cyl(lerp3(fsT,fsH,0.03),lerp3(fsT,fsH,0.93),0.12,0.03,M.navy,12),cyl(lerp3(isT,isH,0.04),lerp3(isT,isH,0.9),0.1,0.028,M.navy,12));
+ // boom, vang, lazy jacks
+ const g0=[mX+0.12,2.25,0],g1=[10.3,2.36,0];G.rig.add(cyl(g0,g1,0.08,0.07,M.alu,12),cyl([mX+0.1,1.6,0],[6.0,2.27,0],0.025,0.025,M.alu,6));
+ for(const s of [1,-1])for(const x of [6.3,8.3])wire([[mX,8.0,0],[x,2.95,s*0.16]],0.004);}
+// mainsail lazy-bag cover with name
+function coverTex(){return canvasTex(2048,256,(ctx,w,h)=>{ctx.fillStyle=C.navy;ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle='rgba(255,255,255,0.12)';ctx.lineWidth=2;for(let x=200;x<w;x+=260){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+  ctx.fillStyle='#f4f1e6';ctx.font=`${Math.round(h*0.62)}px ${SCRIPT}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('Ocean Spirit',w*0.5,h*0.55);});}
+const coverMat=mat(0xffffff,{roughness:0.9});
+{const L=5.0,cx=(mX+0.25+10.2)/2,cv=new THREE.Mesh(new THREE.BoxGeometry(L,0.52,0.34),[M.navy,M.navy,M.navy,M.navy,coverMat,coverMat]);
+ cv.position.set(cx,2.6,0);cv.rotation.z=-Math.atan2(0.11,5.4);G.rig.add(cv);}
+
+// ===== dodger (navy) =====
+function arch(xs,base,top,hw,ex,material){const rows=xs.map((x,i)=>[...Array(17)].map((_,k)=>{const th=Math.PI*k/16;return [x,base[i]+(top[i]-base[i])*Math.pow(Math.sin(th),ex),hw[i]*Math.cos(th)];}));return gridMesh(rows,material);}
+G.canvas.add(arch([8.3,8.55,8.9,9.15,9.35],[roofY(8.3),roofY(8.55),1.15,1.05,1.02],[1.62,1.84,1.95,1.97,1.97],[0.96,1.0,1.03,1.05,1.05],0.45,M.navy));
+{const w=box(0.02,0.18,1.1,[8.55,1.72,0],M.glass);w.rotation.z=0.75;G.canvas.add(w);}
+
+// ===== water + grid =====
+const water=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshStandardMaterial({color:0x2c6a86,transparent:true,opacity:0.62,roughness:0.15,metalness:0.1}));
+water.rotation.x=-Math.PI/2;water.visible=false;scene.add(water);
+const grid=new THREE.GridHelper(60,60,0x8fa3b0,0xb3c4cf);grid.position.set(6,-1.85,0);scene.add(grid);
+
+paintHull();
+if(document.fonts&&document.fonts.load)document.fonts.load('80px "Kaushan Script"').then(paintHull).catch(()=>{});
+
+// ===== maintenance overlay (exterior items from /maintenance, snapshot MAINT_DATE) =====
+const MAINT_DATE='2026-11-20';
+const MAINT=[ // [id, item, status, lastDone, note]
+ ['079','Lockers — Clean','unchecked',null,null],
+ ['080','Rudder Cables','unchecked',null,null],
+ ['081','Solar Panel','done','2026-03-14','Cleaned, fittings checked'],
+ ['082','Fittings for Antennae','unchecked',null,null],
+ ['083','Danbuoy Recovery Gear','done','2026-02-01','Fitted, good'],
+ ['084','Horseshoe Life Ring','attention','2026-02-01','Poor condition, needs recovering'],
+ ['085','Companionway Port Winch','done','2026-02-01','Cleaned and greased; base sealed with 3M'],
+ ['086','Companionway Starboard Winch','done','2026-02-01','Cleaned and greased'],
+ ['087','Lewmar Starboard Winch','done','2026-02-01','Cleaned and greased; 2 springs replaced'],
+ ['088','Lewmar Starboard EVO Electric Winch','attention','2026-02-01','Head not removed; one Phillips fastener stripped; gearing inspection to-do'],
+ ['089','Lewmar Port Winch','done','2026-02-01','Cleaned and greased'],
+ ['090','Lewmar Port EVO Electric Winch','attention','2026-02-01','Head not removed; gearing inspection to-do'],
+ ['091','Mast — Lewmar Winch','done','2026-03-14','Cleaned and greased'],
+ ['092','Winch Handles','unchecked',null,null],
+ ['093','Autohelm & Push Rod','done','2026-02-01','Push rod secure; check before each sail under autopilot'],
+ ['094','Bow Sprit S/S Attachments','unchecked',null,null],
+ ['095','Stainless Turnbuckles — Clean','attention',null,'In progress'],
+ ['096','Mast — Inspect for Corrosion','unchecked',null,null],
+ ['097','Spreaders — Check','unchecked',null,null],
+ ['098','Mast Step & Fittings','unchecked',null,null],
+ ['099','Running Rigging — Starboard','attention',null,'Fair condition'],
+ ['100','Running Rigging — Port','attention',null,'Fair condition'],
+ ['101','Genoa','attention',null,'Fair; halyard is 16mm, needs 12mm'],
+ ['102','Roller Furling System','todo',null,'Needs servicing'],
+ ['103','Mast Track — Grease Batten Car','unchecked',null,null],
+ ['104','Main Sail Halyard (12mm)','attention',null,'Fair condition'],
+ ['105','Dock Lines — Chafe Check','attention',null,'One fender rubbing on the gunwale'],
+ ['106','Fenders — Replacement','done',null,'2 new fenders fitted, with socks'],
+ ['107','Sail Cover','attention','2026-02-01','Fair, wear and tear'],
+ ['108','Lazy Jack System','done','2026-02-01','Good, working'],
+ ['109','Rig Tune / Tension','unchecked',null,null],
+ ['110','Teak Deck — Oil','attention','2026-02-01','First coat applied; second coat before summer'],
+ ['111','Winch & Deck Canvas','attention',null,'2 winch covers need repair'],
+ ['112','Anchors & Chains','unchecked',null,null],
+ ['113','Anchor Lockers','unchecked',null,null],
+ ['114','Deck Cleats','attention',null,'Functional but outdated; needs replacement'],
+ ['119','Life Raft','todo',null,'Needs a safety check'],
+ ['121','Danbuoy','done',null,'Serviceable'],
+ ['122','Horseshoe Life Ring','attention',null,'Needs repair/replacement'],
+ ['W01','Pawls and springs — Winches','todo',null,null],
+];
+const MS={done:{c:'#2e9d5b',t:'Done'},attention:{c:'#e0a019',t:'Attention'},todo:{c:'#d23c3c',t:'To do'},unchecked:{c:'#8a96a0',t:'Unchecked'}};
+const MRANK={todo:3,attention:2,unchecked:1,done:0};
+// locations: [label, [x,y,z], item ids]   (x aft, y up, z +port)
+const MLOC=[
+ ['Bowsprit',[-0.45,1.45,0],['094']],
+ ['Roller furler drum',[-0.7,1.62,0],['102']],
+ ['Genoa (furled)',lerp3([-0.7,1.42,0],[mX,mTop-0.15,0],0.35),['101']],
+ ['Windlass · anchor & chain',[1.05,deckY(1.0,0)+0.3,0],['112']],
+ ['Anchor locker',[0.45,deckY(0.45,0)+0.05,0],['113']],
+ ['Bow cleats',[0.9,deckY(0.9,0.75)+0.08,-0.72],['114']],
+ ['Life raft canister',[5.45,roofTop(5.45,0)+0.36,0],['119']],
+ ['Mast step',[mX-0.15,1.6,0],['098']],
+ ['Mast winch',[mX+0.14,2.05,-0.12],['091']],
+ ['Mast track · batten car',[mX+0.11,4.8,0],['103']],
+ ['Mast tube',[mX,10.0,0],['096']],
+ ['Spreaders',[mX+0.08,7.5,1.35],['097']],
+ ['Main halyard',[mX+0.1,14.5,0],['104']],
+ ['Chainplates · turnbuckles',[mX+0.1,deckY(mX+0.1,1.5)+0.15,-1.5],['095','109']],
+ ['Lazy jacks',[7.3,4.6,0.1],['108']],
+ ['Lazy-bag sail cover',[7.6,2.9,0],['107']],
+ ['Side deck (teak)',[6.9,deckY(6.9,1.35)+0.03,-1.35],['110']],
+ ['Fenders',[6.9,deckY(6.9,1.7)+0.25,1.78],['106']],
+ ['Running rigging · stbd',[8.2,roofTop(8.2,0.45)+0.06,-0.45],['099']],
+ ['Running rigging · port',[8.2,roofTop(8.2,0.45)+0.06,0.45],['100']],
+ ['Companionway winch · port',[8.65,roofTop(8.65,0.45)+0.17,0.45],['085']],
+ ['Companionway winch · stbd',[8.65,roofTop(8.65,0.45)+0.17,-0.45],['086']],
+ ['Dodger · winch covers',[8.95,1.97,0],['111']],
+ ['EVO electric winch · port',[9.15,deckY(9.15,1.18)+0.17,1.18],['090']],
+ ['EVO electric winch · stbd',[9.15,deckY(9.15,1.18)+0.17,-1.18],['088']],
+ ['Cockpit · winch handles & pawls',[9.55,seatY(9.55)+0.05,-0.6],['092','W01']],
+ ['Cockpit seat lockers',[9.6,seatY(9.6)+0.05,0.6],['079']],
+ ['Lewmar winch · port',[10.9,deckY(10.9,1.0)+0.17,1.0],['089']],
+ ['Lewmar winch · stbd',[10.9,deckY(10.9,1.0)+0.17,-1.0],['087']],
+ ['Steering cables · quadrant',[10.75,soleY(10.75)+0.05,0],['080']],
+ ['Autohelm push rod',[11.05,seatY(11.05),0.35],['093']],
+ ['Stern cleat · dock lines',[11.2,deckY(11.2,0.85)+0.08,-0.85],['105']],
+ ['Horseshoe life ring',[11.0,deckY(11,1)+0.45,-1.24],['084','122']],
+ ['Danbuoy',[11.35,deckY(LEN,0.8)+0.62,-0.8],['083','121']],
+ ['Solar panel (arch)',[11.48,2.45,0.3],['081']],
+ ['Radome · antennae',[11.95,3.25,-0.95],['082']],
+];
+const MI=Object.fromEntries(MAINT.map(r=>[r[0],{id:r[0],item:r[1],status:r[2],last:r[3],note:r[4]}]));
+const mLayer=document.createElement('div');mLayer.id='mLayer';document.body.appendChild(mLayer);
+const mPins=MLOC.map(([lab,p,ids],i)=>{
+  const items=ids.map(k=>MI[k]),st=items.reduce((a,b)=>MRANK[b.status]>MRANK[a.status]?b:a).status;
+  const el=document.createElement('div');el.className='mpin';el.dataset.st=st;
+  el.innerHTML=`<i style="background:${MS[st].c}"></i><b>${i+1}</b><span class="ml">${lab}</span>`;
+  el.title=items.map(t=>`${t.item} — ${MS[t.status].t}`).join('\n');
+  el.onclick=()=>selectPin(i);mLayer.appendChild(el);
+  return {i,lab,v:new THREE.Vector3(...p),items,st,el,occ:false};});
+// list panel
+const mPanel=document.createElement('div');mPanel.id='mPanel';
+const cnt=s=>MAINT.filter(r=>r[2]===s).length;
+mPanel.innerHTML=`<div class="mh"><b>Exterior maintenance</b><span>${MAINT_DATE}</span></div>
+<div class="mf">${['todo','attention','unchecked','done'].map(s=>`<label><input type="checkbox" data-s="${s}" checked><i style="background:${MS[s].c}"></i>${MS[s].t} ${cnt(s)}</label>`).join('')}</div>
+<div class="mlist">${mPins.map(p=>`<div class="mrow" data-i="${p.i}"><div class="mrh"><b>${p.i+1}</b>${p.lab}</div>${p.items.map(t=>`<div class="mit"><i style="background:${MS[t.status].c}"></i><span>${t.item}<em>${MS[t.status].t}${t.last?' · '+t.last:''}${t.note?' — '+t.note:''}</em></span></div>`).join('')}</div>`).join('')}</div>`;
+document.body.appendChild(mPanel);
+mPanel.querySelectorAll('.mrow').forEach(r=>r.onclick=()=>selectPin(+r.dataset.i));
+const mShow={todo:true,attention:true,unchecked:true,done:true};
+mPanel.querySelectorAll('input[data-s]').forEach(c=>c.onchange=()=>{mShow[c.dataset.s]=c.checked;mFilter();});
+function mFilter(){mPins.forEach(p=>{const vis=p.items.some(t=>mShow[t.status]);p.hidden=!vis;mPanel.querySelector(`.mrow[data-i="${p.i}"]`).style.display=vis?'':'none';});}
+let mSel=-1;
+function selectPin(i){mSel=i;const p=mPins[i];mPins.forEach(q=>q.el.classList.toggle('sel',q.i===i));
+  mPanel.querySelectorAll('.mrow').forEach(r=>r.classList.toggle('sel',+r.dataset.i===i));
+  mPanel.querySelector(`.mrow[data-i="${i}"]`).scrollIntoView({block:'nearest'});
+  const dir=camera.position.clone().sub(controls.target).normalize(),d=p.v.y>5?13:7.5;
+  anim={p0:camera.position.clone(),t0:controls.target.clone(),p1:p.v.clone().add(dir.multiplyScalar(d)),t1:p.v.clone(),s:performance.now()};}
+// occlusion by hull / deck / canvas / rig
+const mRay=new THREE.Raycaster(),mOccl=[G.hull,G.deck,G.canvas,G.rig];let mFrame=0;
+const _v=new THREE.Vector3();
+function updatePins(){const on=document.getElementById('tMaint').checked;mLayer.style.display=on?'':'none';mPanel.style.display=on?'':'none';if(!on)return;
+  const W=innerWidth,H=innerHeight,doOcc=(mFrame++%8)===0;
+  ship.updateMatrixWorld();for(const p of mPins){p.w=(p.w||new THREE.Vector3()).copy(p.v).applyMatrix4(shipIn.matrixWorld);_v.copy(p.w).project(camera);
+    if(p.hidden||_v.z>1||_v.z<-1){p.el.style.display='none';continue;}
+    p.el.style.display='';p.el.style.transform=`translate(${(_v.x*0.5+0.5)*W}px,${(-_v.y*0.5+0.5)*H}px)`;
+    if(doOcc){const d=p.w.clone().sub(camera.position),L=d.length();mRay.set(camera.position,d.normalize());mRay.far=L-0.12;
+      const hit=mRay.intersectObjects(mOccl.filter(g=>g.visible),true);p.occ=hit.length>0;}
+    p.el.classList.toggle('occ',p.occ);p.el.style.zIndex=p.occ?1:Math.round(1000-_v.z*500);}}
+document.getElementById('tLbl').onchange=e=>mLayer.classList.toggle('short',!e.target.checked);
+
+// ===== Ocean Spirit roll physics (shared by page + node calibration) =====
+// Righting moment (kg·m) vs heel (deg), digitised from Dudley Dix's Shearwater 39 stability curve
+// (dixdesign.com/sh39sta.htm), pinned to the published 6464 / 8683 / 6800 kgm at 30 / 60 / 90°.
+const SW = {
+  disp: 9800, ballast: 3800, loa: 12.0, lwl: 10.3, beam: 3.9, draft: 1.8, sa: 78.2,
+  RM: [[0,0],[10,2150],[20,4250],[30,6464],[40,7800],[50,8650],[55,8700],[60,8683],[65,8750],[70,8900],
+       [80,7750],[90,6800],[100,5900],[110,4600],[120,2900],[130,1600],[140,250],[150,-850],[160,-1500],[170,-1250],[180,0]],
+};
+SW.GZ = SW.RM.map(([a, m]) => [a, m / SW.disp]);
+// angle of vanishing stability: zero crossing between 140 and 150
+(() => { for (let i = 1; i < SW.RM.length; i++) { const [a0, m0] = SW.RM[i - 1], [a1, m1] = SW.RM[i];
+  if (a0 > 20 && m0 > 0 && m1 <= 0) { SW.avs = a0 + (a1 - a0) * m0 / (m0 - m1); break; } } })();
+SW.gm = SW.GZ[1][1] / Math.sin(10 * Math.PI / 180);           // ≈1.26 m from the 10° slope
+SW.gzMax = Math.max(...SW.GZ.map(p => p[1]));
+SW.csf = (SW.beam * 3.2808) / Math.cbrt(SW.disp * 2.2046 / 64);  // capsize screening formula
+
+function gzDeg(d) { // signed, periodic
+  let a = ((d + 180) % 360 + 360) % 360 - 180; const s = Math.sign(a) || 1; a = Math.abs(a);
+  const T = SW.GZ; let i = Math.min(T.length - 2, Math.floor(a / 10));
+  const [a0, g0] = T[i], [a1, g1] = T[i + 1]; return s * (g0 + (g1 - g0) * (a - a0) / (a1 - a0));
+}
+const G0 = 9.81, RHO = 1025, RHOA = 1.225, D2R = Math.PI / 180;
+
+// sail plans: area m², centre-of-effort height above roll axis m
+const SAILS = { bare: { A: 7, h: 8.5, n: 'Bare poles' }, storm: { A: 16, h: 5.5, n: 'Storm jib + trysail' },
+  reef2: { A: 40, h: 6.2, n: '2 reefs + staysail' }, reef1: { A: 58, h: 7.0, n: '1 reef + yankee' }, full: { A: 78, h: 7.6, n: 'Full sail' } };
+
+// state: phi (rad), om (rad/s). params: k (radius of gyration incl. added mass), zeta, sail, wind (m/s)
+function makeBoat(p = {}) {
+  return Object.assign({ phi: 0, om: 0, k: 1.95, zeta: 0.07, cq: 4500, crig: 120000, rEff: 0.75, sail: 'bare', wind: 0, maxPhi: 0,
+    impulse: 0, impT: 0, impDur: 0.9, impSign: 1 }, p);
+}
+function inertia(b) { return SW.disp * b.k * b.k; }
+function naturalPeriod(b) { return 2 * Math.PI * b.k / Math.sqrt(G0 * SW.gm); }
+// alpha: effective wave slope angle about the boat's x axis (rad); lat: lateral-force factor (|sin heading|)
+function accel(b, phi, om, alpha, t, lat, windSign) {
+  const I = inertia(b), K = SW.disp * G0 * SW.gm, sl = SAILS[b.sail];
+  let M = -SW.disp * G0 * gzDeg((phi - b.rEff * alpha) / D2R);
+  M -= 2 * b.zeta * Math.sqrt(K * I) * om + b.cq * om * Math.abs(om);
+  // mast/sails in the water past ~80°: very large quadratic damping (stops unrealistic 360° spinning)
+  const aw = Math.abs(((phi / D2R + 180) % 360 + 360) % 360 - 180), wet = Math.min(1, Math.max(0, (aw - 80) / 25));
+  M -= wet * b.crig * om * Math.abs(om);
+  // wind heel (cos² law) + aerodynamic roll damping, sails only effective while mast is up
+  const c = Math.cos(phi), up = c > 0 ? 1 : 0;
+  M += windSign * lat * 0.5 * RHOA * b.wind * b.wind * sl.A * 1.0 * sl.h * c * c * up;
+  M -= 0.5 * RHOA * sl.A * Math.max(b.wind, 3) * sl.h * sl.h * 0.9 * om * up;
+  // breaking-wave impulse (half-sine pulse)
+  if (b.impulse && t >= b.impT && t < b.impT + b.impDur) M += b.impSign * b.impulse * Math.sin(Math.PI * (t - b.impT) / b.impDur);
+  return M / I;
+}
+function step(b, dt, t, alpha, lat, windSign) { // RK4, alpha assumed constant over dt
+  const f = (p, o, tt) => accel(b, p, o, alpha, tt, lat, windSign);
+  const k1p = b.om, k1o = f(b.phi, b.om, t);
+  const k2p = b.om + dt / 2 * k1o, k2o = f(b.phi + dt / 2 * k1p, b.om + dt / 2 * k1o, t + dt / 2);
+  const k3p = b.om + dt / 2 * k2o, k3o = f(b.phi + dt / 2 * k2p, b.om + dt / 2 * k2o, t + dt / 2);
+  const k4p = b.om + dt * k3o, k4o = f(b.phi + dt * k3p, b.om + dt * k3o, t + dt);
+  b.phi += dt / 6 * (k1p + 2 * k2p + 2 * k3p + k4p); b.om += dt / 6 * (k1o + 2 * k2o + 2 * k3o + k4o);
+  b.maxPhi = Math.max(b.maxPhi, Math.abs(b.phi));
+}
+// Breaking-wave roll impulse: moment amplitude ∝ ρ g H² · LWL · lever. KB calibrated so that
+// a breaker of 30 % LOA gives a knockdown and 55 % LOA capsizes (Wolfson Unit / RORC model-test findings).
+const KB = 0.14;
+function breakerMoment(H) { return KB * RHO * G0 * H * H * SW.lwl * 1.0; }
+if (typeof module !== 'undefined' && typeof window === 'undefined') module.exports = { SW, gzDeg, SAILS, makeBoat, step, naturalPeriod, breakerMoment, D2R };
+
+// ===== wave roll simulator =====
+const SIM={on:false,run:true,t:0,speed:1,irr:false,H:1.6,T:3.6,head:90,kn:0,windKn:0,sail:'bare',bH:3.6,
+  comps:[],brk:null,heave:0,pitch:0,capsized:false,recovered:false,trace:[],boat:makeBoat()};
+const KN=0.5144;
+// ocean (boat frame, centred on the roll pivot)
+const OCN=240,OSEG=170;
+const oGeo=new THREE.PlaneGeometry(OCN,OCN,OSEG,OSEG);oGeo.rotateX(-Math.PI/2);
+const oCol=new Float32Array(oGeo.attributes.position.count*3);oGeo.setAttribute('color',new THREE.BufferAttribute(oCol,3));
+const ocean=new THREE.Mesh(oGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.55,metalness:0,transparent:true,opacity:0.9,side:THREE.DoubleSide}));
+ocean.position.x=PIV.x;ocean.visible=false;scene.add(ocean);
+const oX=Float32Array.from({length:oGeo.attributes.position.count},(_,i)=>oGeo.attributes.position.getX(i));
+const oZ=Float32Array.from({length:oGeo.attributes.position.count},(_,i)=>oGeo.attributes.position.getZ(i));
+function rng(seed){return()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};}
+function buildSea(){const th=SIM.head*D2R,c=[];
+  if(!SIM.irr){const w=2*Math.PI/SIM.T;c.push({a:SIM.H/2,k:w*w/G0,w,th,ph:0});}
+  else{const r=rng(7),wp=2*Math.PI/SIM.T,N=18,w0=0.65*wp,w1=3.2*wp,dw=(w1-w0)/N;
+    for(let i=0;i<N;i++){const w=w0+dw*(i+0.2+0.6*r());const S=5/16*SIM.H*SIM.H*Math.pow(wp,4)/Math.pow(w,5)*Math.exp(-1.25*Math.pow(wp/w,4));
+      c.push({a:Math.sqrt(2*S*dw),k:w*w/G0,w,th:th+(r()-0.5)*0.8,ph:r()*6.283});}}
+  const V=SIM.kn*KN;c.forEach(q=>{q.dx=Math.cos(q.th);q.dz=Math.sin(q.th);q.we=q.w+q.k*V*q.dx;});SIM.comps=c;}
+function etaW(x,z,t){let e=0;for(const q of SIM.comps)e+=q.a*Math.cos(q.k*(q.dx*x+q.dz*z)-q.we*t+q.ph);return e;}
+function etaB(x,z,t){const b=SIM.brk;if(!b)return 0;const s=Math.cos(b.th)*x+Math.sin(b.th)*z,u=(s-(b.s0+b.c*(t-b.t0)))/b.L;
+  if(u<-6||u>4)return 0;const w=-Math.sin(b.th)*x+Math.cos(b.th)*z,env=Math.exp(-(w*w)/(26*26)),ch=Math.cosh(u>0?u*1.7:u*0.75);return env*b.H/(ch*ch);} // steep front face, longer back
+function sendBreaker(){const th=SIM.head*D2R,T=Math.max(SIM.T,6),c=Math.max(3,G0*T/(2*Math.PI)+SIM.kn*KN*Math.cos(th)),s0=-55;
+  SIM.brk={H:SIM.bH,th,c,s0,t0:SIM.t,L:Math.max(4,SIM.bH*1.6)};
+  const b=SIM.boat;b.impulse=breakerMoment(SIM.bH)*Math.min(1,Math.abs(Math.sin(th))*1.15);
+  b.impT=SIM.t+(-s0)/c-0.25;b.impSign=Math.sin(th)>=0?1:-1;}
+// sample hull footprint for heave / pitch / effective wave slope
+const SX=[-5,-2,1,4.3],SZ=1.5;
+function seaAtBoat(t){let sl=0,he=0,eb=0,es=0;
+  for(const x of SX){const p=etaW(x,SZ,t),s=etaW(x,-SZ,t);sl+=(p-s)/(2*SZ);const m=(p+s)/2+0.7*etaB(x,0,t);he+=m;if(x<0)eb+=m;else es+=m;}
+  return {alpha:-Math.atan(sl/SX.length),heave:he/SX.length,pitch:Math.atan((es-eb)/2/6.3)};}
+function wrapDeg(d){return((d+180)%360+360)%360-180;}
+function simStep(dtReal){const b=SIM.boat,dt=1/240;let n=Math.round(Math.min(dtReal,0.05)*SIM.speed/dt);
+  const lat=Math.abs(Math.sin(SIM.head*D2R)),wsg=Math.sin(SIM.head*D2R)>=0?1:-1;b.wind=SIM.windKn*KN;b.sail=SIM.sail;
+  let s=seaAtBoat(SIM.t);
+  while(n-->0){if(n%8===0)s=seaAtBoat(SIM.t);step(b,dt,SIM.t,s.alpha,lat,wsg);SIM.t+=dt;
+    const k=1-Math.exp(-dt/0.2);SIM.heave+=(s.heave-SIM.heave)*k;SIM.pitch+=(s.pitch*0.85-SIM.pitch)*k;}
+  const a=Math.abs(wrapDeg(b.phi/D2R));
+  if(a>SW.avs)SIM.capsized=true;else if(SIM.capsized&&a<60){SIM.capsized=false;SIM.recovered=true;}
+  SIM.trace.push([SIM.t,wrapDeg(b.phi/D2R)]);while(SIM.trace.length&&SIM.trace[0][0]<SIM.t-30)SIM.trace.shift();
+  if(SIM.brk&&SIM.t>SIM.brk.t0+(70-SIM.brk.s0)/SIM.brk.c)SIM.brk=null;}
+function drawOcean(){const pos=oGeo.attributes.position,t=SIM.t,brk=SIM.brk,Hs=Math.max(SIM.H,0.3);
+  for(let i=0;i<pos.count;i++){const x=oX[i],z=oZ[i],e=etaW(x,z,t),eb=etaB(x,z,t);pos.setY(i,e+eb);
+    const foam=Math.min(1,Math.max(0,(brk?eb/brk.H-0.6-0.25*Math.sin(x*1.3+z*0.7)*Math.sin(z*1.1-x*0.4):0)*3.2)+Math.max(0,(e/Hs-0.42)*1.3*(SIM.H/(G0*SIM.T*SIM.T/6.283)>0.07?1:0.35)));
+    const dk=Math.max(-0.08,Math.min(0.08,e/Hs*0.1));oCol[i*3]=0.09+dk*0.5+0.85*foam;oCol[i*3+1]=0.30+dk+0.65*foam;oCol[i*3+2]=0.42+dk+0.55*foam;}
+  pos.needsUpdate=true;oGeo.attributes.color.needsUpdate=true;oGeo.computeVertexNormals();}
+function placeShip(){const b=SIM.boat;ship.position.set(PIV.x,SIM.heave+PIV.y,0);ship.rotation.set(b.phi,0,SIM.pitch,'ZXY');}
+// ---- UI panel ----
+const sPanel=document.createElement('div');sPanel.id='sPanel';sPanel.style.display='none';
+const sl=(id,lab,min,max,st,v,u)=>`<div class="srow"><span>${lab}</span><input type="range" id="${id}" min="${min}" max="${max}" step="${st}" value="${v}"><b id="${id}V"></b></div>`;
+sPanel.innerHTML=`<div class="mh"><b>Wave roll simulator</b><span>SW39 stability data</span></div>
+<div class="sbody">
+<div class="btns" style="margin:4px 0 6px"><button id="sPlay">Pause</button><button id="sReset">Reset</button>
+ <button data-sp="0.25">¼×</button><button data-sp="0.5">½×</button><button data-sp="1" class="on">1×</button></div>
+<select id="sPre"><option value="">Presets…</option></select>
+<div class="sh">Sea</div>
+<label><input type="radio" name="sKind" value="reg" checked> Regular</label><label><input type="radio" name="sKind" value="irr"> Irregular (Hs, Tp)</label>
+${sl('sH','Wave height',0,12,0.1,1.6)}${sl('sT','Period',2.5,16,0.1,3.6)}${sl('sHd','Waves from',0,180,5,90)}${sl('sKn','Boat speed',0,8,0.5,0)}
+<div class="sh">Wind &amp; sail</div>
+${sl('sW','True wind',0,60,1,0)}<select id="sSail">${Object.entries(SAILS).map(([k,v])=>`<option value="${k}">${v.n} (${v.A} m²)</option>`).join('')}</select>
+<div class="sh">Breaking wave</div>
+${sl('sB','Breaker height',1,9,0.1,3.6)}<div class="btns" style="margin:4px 0 0"><button id="sBrk">Send breaking wave</button></div>
+<div class="sh">Response</div>
+<div id="sStat"></div><table id="sOut"></table>
+<canvas id="sGZ" width="560" height="250"></canvas><canvas id="sTr" width="560" height="150"></canvas>
+<div class="note">Heel: 1-DOF nonlinear roll model, I·φ̈ + damping + Δ·g·GZ(φ − 0.75α) = wind + breaker moment, where α is the wave slope averaged over the hull.
+GZ curve digitised from Dudley Dix's Shearwater 39 stability curve (design displacement 9 800 kg; RM 6 464 / 8 683 / 6 800 kg·m at 30 / 60 / 90°).
+Breaker impulse calibrated to the Wolfson Unit / RORC model tests (a breaker of 30 % LOA knocks a yacht down; 55 % LOA capsizes most). Use it as a teaching model, not a safety certificate.</div>
+</div>`;
+document.body.appendChild(sPanel);
+const $=id=>document.getElementById(id);
+const fmtHd=d=>d<=15?'ahead':d<70?'fwd quarter (stbd)':d<=110?'abeam (stbd)':d<165?'aft quarter (stbd)':'astern';
+function readUI(){SIM.H=+$('sH').value;SIM.T=+$('sT').value;SIM.head=+$('sHd').value;SIM.kn=+$('sKn').value;SIM.windKn=+$('sW').value;SIM.sail=$('sSail').value;SIM.bH=+$('sB').value;
+  SIM.irr=document.querySelector('input[name=sKind]:checked').value==='irr';
+  $('sHV').textContent=(SIM.irr?'Hs ':'')+SIM.H.toFixed(1)+' m';$('sTV').textContent=(SIM.irr?'Tp ':'')+SIM.T.toFixed(1)+' s';$('sHdV').textContent=SIM.head+'° '+fmtHd(SIM.head);
+  $('sKnV').textContent=SIM.kn+' kn';$('sWV').textContent=SIM.windKn+' kn';$('sBV').textContent=SIM.bH.toFixed(1)+' m · '+Math.round(SIM.bH/SW.loa*100)+'% LOA';buildSea();}
+sPanel.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',()=>{if(e.id!=='sPre')readUI();}));
+$('sPlay').onclick=()=>{SIM.run=!SIM.run;$('sPlay').textContent=SIM.run?'Pause':'Play';};
+function simReset(){Object.assign(SIM.boat,{phi:0,om:0,maxPhi:0,impulse:0});SIM.t=0;SIM.trace=[];SIM.brk=null;SIM.capsized=SIM.recovered=false;SIM.heave=0;SIM.pitch=0;}
+$('sReset').onclick=simReset;$('sBrk').onclick=sendBreaker;
+sPanel.querySelectorAll('button[data-sp]').forEach(b=>b.onclick=()=>{SIM.speed=+b.dataset.sp;sPanel.querySelectorAll('button[data-sp]').forEach(q=>q.classList.toggle('on',q===b));});
+const PRESETS=[
+ ['Calm anchorage',{k:'reg',H:0.3,T:3,hd:90,kn:0,w:8,s:'bare'}],
+ ['Short steep beam chop — roll resonance',{k:'reg',H:1.6,T:3.6,hd:90,kn:0,w:12,s:'bare'}],
+ ['Trade-wind passage (aft quarter)',{k:'irr',H:2.5,T:9,hd:140,kn:6.5,w:20,s:'reef1'}],
+ ['Overpressed: 30 kn on the beam, full sail',{k:'irr',H:1.5,T:6,hd:90,kn:6,w:30,s:'full'}],
+ ['Gale on the beam, storm sails',{k:'irr',H:5,T:9,hd:90,kn:3,w:40,s:'storm'}],
+ ['Southern Ocean storm, running',{k:'irr',H:9,T:13,hd:160,kn:5,w:55,s:'bare'}],
+ ['Knockdown test — breaker 30 % LOA',{k:'reg',H:0.5,T:6,hd:90,kn:0,w:0,s:'bare',b:3.6,go:1}],
+ ['Capsize test — breaker 55 % LOA',{k:'reg',H:0.5,T:6,hd:90,kn:0,w:0,s:'bare',b:6.6,go:1}],
+];
+PRESETS.forEach(([n],i)=>$('sPre').insertAdjacentHTML('beforeend',`<option value="${i}">${n}</option>`));
+$('sPre').onchange=e=>{const p=PRESETS[+e.target.value];if(!p)return;const v=p[1];
+  document.querySelector(`input[name=sKind][value=${v.k}]`).checked=true;$('sH').value=v.H;$('sT').value=v.T;$('sHd').value=v.hd;$('sKn').value=v.kn;$('sW').value=v.w;$('sSail').value=v.s;if(v.b)$('sB').value=v.b;
+  readUI();simReset();if(v.go)setTimeout(sendBreaker,1200);};
+// charts
+function drawGZ(){const c=$('sGZ'),x=c.getContext('2d'),W=c.width,H=c.height,L=44,R=12,T=14,B=30,gmin=-0.25,gmax=1.0;
+  const px=a=>L+(W-L-R)*a/180,py=g=>T+(H-T-B)*(gmax-g)/(gmax-gmin);x.clearRect(0,0,W,H);x.font='17px IBM Plex Mono,monospace';
+  x.strokeStyle='#c9d3da';x.lineWidth=1;x.fillStyle='#5a6670';
+  for(let a=0;a<=180;a+=30){x.beginPath();x.moveTo(px(a),T);x.lineTo(px(a),H-B);x.stroke();x.fillText(a+'°',px(a)-12,H-8);}
+  for(let g=-0.2;g<=1.01;g+=0.2){x.beginPath();x.moveTo(L,py(g));x.lineTo(W-R,py(g));x.stroke();x.fillText(g.toFixed(1),2,py(g)+5);}
+  x.strokeStyle='#1c2833';x.beginPath();x.moveTo(L,py(0));x.lineTo(W-R,py(0));x.stroke();
+  x.fillStyle='rgba(46,125,90,.18)';x.beginPath();x.moveTo(px(0),py(0));for(let a=0;a<=SW.avs;a+=1)x.lineTo(px(a),py(gzDeg(a)));x.lineTo(px(SW.avs),py(0));x.fill();
+  x.fillStyle='rgba(192,57,43,.18)';x.beginPath();x.moveTo(px(SW.avs),py(0));for(let a=SW.avs;a<=180;a+=1)x.lineTo(px(a),py(gzDeg(a)));x.lineTo(px(180),py(0));x.fill();
+  x.strokeStyle='#1c2833';x.lineWidth=2.5;x.beginPath();for(let a=0;a<=180;a+=1)a?x.lineTo(px(a),py(gzDeg(a))):x.moveTo(px(a),py(gzDeg(a)));x.stroke();
+  x.fillStyle='#1c2833';x.fillText('GZ (m)',L+6,T+16);x.fillText('AVS '+SW.avs.toFixed(0)+'°',px(SW.avs)-40,py(0)-10);
+  const m=Math.min(180,Math.abs(wrapDeg(SIM.boat.maxPhi/D2R))),mm=SIM.boat.maxPhi/D2R>180?180:m;
+  x.strokeStyle='#d98a1c';x.setLineDash([6,5]);x.lineWidth=2;x.beginPath();x.moveTo(px(mm),T);x.lineTo(px(mm),H-B);x.stroke();x.setLineDash([]);
+  const a=Math.abs(wrapDeg(SIM.boat.phi/D2R));x.fillStyle='#c0392b';x.beginPath();x.arc(px(a),py(gzDeg(a)),7,0,7);x.fill();}
+function drawTr(){const c=$('sTr'),x=c.getContext('2d'),W=c.width,H=c.height,L=44,R=12;x.clearRect(0,0,W,H);x.font='16px IBM Plex Mono,monospace';
+  const tr=SIM.trace,span=Math.max(...tr.map(p=>Math.abs(p[1])),20),lim=span>90?180:span>45?90:span>20?45:20,py=v=>H/2-(H/2-10)*v/lim,t1=SIM.t,px=t=>L+(W-L-R)*(1-(t1-t)/30);
+  x.strokeStyle='#c9d3da';x.fillStyle='#5a6670';[-lim,0,lim].forEach(v=>{x.beginPath();x.moveTo(L,py(v));x.lineTo(W-R,py(v));x.stroke();x.fillText((v>0?'P':v<0?'S':'')+Math.abs(v)+'°',0,py(v)+5);});
+  x.strokeStyle='#1c6a96';x.lineWidth=2;x.beginPath();tr.forEach((p,i)=>(i&&Math.abs(p[1]-tr[i-1][1])<90)?x.lineTo(px(p[0]),py(p[1])):x.moveTo(px(p[0]),py(p[1])));x.stroke();x.fillText('heel, last 30 s',W-160,16);}
+function simReadout(){const b=SIM.boat,d=wrapDeg(b.phi/D2R),a=Math.abs(d),rm=gzDeg(a)*SW.disp,Tn=naturalPeriod(b);
+  const q=SIM.comps.reduce((p,c)=>c.a>p.a?c:p,{a:0,we:1,w:1,k:1}),Te=Math.abs(2*Math.PI/q.we),lam=2*Math.PI/q.k,st=SIM.H/lam,res=Te/Tn;
+  let s,c;if(SIM.capsized){s='CAPSIZED: inverted beyond AVS '+SW.avs.toFixed(0)+'°';c='#c0392b';}
+  else if(a>90){s='KNOCKDOWN: mast in the water';c='#c0392b';}else if(a>45){s='Severe roll: rail and coachroof under';c='#d35400';}
+  else if(a>25){s='Heavy rolling';c='#d98a1c';}else{s='Within normal limits';c='#2e7d5a';}
+  if(SIM.recovered&&!SIM.capsized)s+=' · recovered from a capsize';
+  $('sStat').innerHTML=`<div style="background:${c}">${s}</div>`;
+  const r=(k,v,w)=>`<tr${w?' class="w"':''}><td>${k}</td><td>${v}</td></tr>`;
+  $('sOut').innerHTML=r('Heel now',a<0.05?'0°':`${a.toFixed(1)}° to ${d>0?'port':'stbd'}`)+r('Max heel this run',(b.maxPhi/D2R>180?'≥180':Math.min(180,b.maxPhi/D2R).toFixed(1))+'°',b.maxPhi/D2R>90)
+   +r('Righting moment',`${Math.round(rm).toLocaleString()} kg·m (${Math.round(rm/(SW.gzMax*SW.disp)*100)}% of max)`,rm<0)
+   +r('Natural roll period',Tn.toFixed(2)+' s')+r('Encounter period',(q.a?Te.toFixed(2)+' s':'—'))
+   +r('Te / Tn',q.a?res.toFixed(2)+(res>0.75&&res<1.35?' · resonance':''):'—',q.a&&res>0.75&&res<1.35)
+   +r('Wavelength · steepness',q.a?`${lam.toFixed(0)} m · 1/${(1/st).toFixed(0)}${st>1/7?' · breaking':st>1/10?' · steep':''}`:'—',st>1/10)
+   +r('Wind heel moment',`${Math.round(0.5*RHOA*(SIM.windKn*KN)**2*SAILS[SIM.sail].A*SAILS[SIM.sail].h/G0*Math.abs(Math.sin(SIM.head*D2R))).toLocaleString()} kg·m`);}
+let sFrame=0;
+function simToggle(on){SIM.on=on;sPanel.style.display=on?'':'none';ocean.visible=on;grid.visible=!on&&!water.visible;if(on){water.visible=false;$('tWater').checked=false;}
+  if(on&&$('tMaint').checked){$('tMaint').checked=false;}
+  scene.fog.near=on?45:70;scene.fog.far=on?125:180;
+  if(!on){ship.position.set(PIV.x,PIV.y,0);ship.rotation.set(0,0,0);}else{readUI();go('sim');}}
+$('tSim').onchange=e=>{simToggle(e.target.checked);$('bSim').textContent=e.target.checked?'■ Close simulator':'▶ Wave roll simulator';try{history.replaceState(null,'',e.target.checked?'#wave-sim':location.pathname);}catch(_){}};
+$('bSim').onclick=()=>{$('tSim').checked=!$('tSim').checked;$('tSim').onchange({target:$('tSim')});};
+if(location.hash==='#wave-sim')setTimeout(()=>$('bSim').onclick(),50);
+function simFrame(dt){if(!SIM.on)return;if(SIM.run)simStep(dt);placeShip();drawOcean();
+  if(sFrame++%3===0){simReadout();drawGZ();drawTr();}}
+readUI();
+
+// ===== views + UI =====
+const V={iso:{p:[-7,6,-17],t:[6,2.5,0]},side:{p:[5.9,3,-30],t:[5.9,3,0]},port:{p:[5.9,3,30],t:[5.9,3,0]},bow:{p:[-24,3.5,0],t:[6,3,0]},
+  stern:{p:[34,4.5,0],t:[6,3,0]},top:{p:[5.9,40,0.01],t:[5.9,0,0]},under:{p:[3,-9,13],t:[6,-0.4,0]},sim:{p:[24,10,-24],t:[6,1.2,0]}};
+camera.position.set(...V.iso.p);controls.target.set(...V.iso.t);
+let anim=null;
+function go(k){const v=V[k];anim={p0:camera.position.clone(),t0:controls.target.clone(),p1:new THREE.Vector3(...v.p),t1:new THREE.Vector3(...v.t),s:performance.now()};
+  document.querySelectorAll('button[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===k));}
+document.querySelectorAll('button[data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
+document.getElementById('tWater').onchange=e=>{water.visible=e.target.checked;grid.visible=!e.target.checked;};
+document.getElementById('tRig').onchange=e=>G.rig.visible=e.target.checked;
+document.getElementById('tNet').onchange=e=>G.net.visible=e.target.checked;
+document.getElementById('tCanvas').onchange=e=>G.canvas.visible=e.target.checked;
+document.getElementById('tWire').onchange=e=>allMats.forEach(m=>m.wireframe=e.target.checked);
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();
+let lastT=0;
+function loop(t){requestAnimationFrame(loop);const dt=lastT?Math.min(0.1,(t-lastT)/1000):0;lastT=t;simFrame(dt);
+  if(anim){let k=Math.min(1,(t-anim.s)/900);const e=k<0.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+    camera.position.lerpVectors(anim.p0,anim.p1,e);controls.target.lerpVectors(anim.t0,anim.t1,e);if(k>=1)anim=null;}
+  wgen.rotation.x=t*0.004;controls.update();renderer.render(scene,camera);updatePins();}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
