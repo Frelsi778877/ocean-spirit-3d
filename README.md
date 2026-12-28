@@ -57,6 +57,10 @@ Use it as a teaching model, not a safety certificate. Roll inertia, damping and 
 
 ![Breaking wave](images/wave-sim-breaker.png)
 
+## Engine model
+
+`volvo-penta-2003t.html` is a separate interactive model of the boat's engine, a Volvo Penta 2003T with an MS2B reverse gear. Open it in a browser the same way. Parts marked as estimated were not measured.
+
 ## Blender renders
 
 `blender/ocean-spirit-render.py` rebuilds the scene from `ocean-spirit-scene.json` (a dump of the three.js meshes) and renders it in Cycles.

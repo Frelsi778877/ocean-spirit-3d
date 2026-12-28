@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volvo Penta 2003T — 3D model (Ocean Spirit)</title>
+<style>
+  :root { --bg:#0f1418; --panel:#161d22ee; --fg:#e6ecef; --mut:#8fa1ab; --acc:#7bd389; --warn:#f2c14e; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--fg); font:13px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; overflow:hidden; }
+  #c { position:fixed; inset:0; }
+  .panel { position:fixed; background:var(--panel); border:1px solid #2a353c; border-radius:10px; padding:10px 12px; backdrop-filter:blur(6px); }
+  #top { top:10px; left:10px; max-width:340px; }
+  #top h1 { font-size:15px; margin:0 0 2px; }
+  #top .sub { color:var(--mut); font-size:12px; }
+  #ctrl { top:10px; right:10px; width:250px; max-height:calc(100% - 20px); overflow:auto; }
+  #ctrl h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--mut); margin:10px 0 6px; }
+  #ctrl h2:first-child { margin-top:0; }
+  label.row { display:flex; align-items:center; gap:8px; margin:3px 0; cursor:pointer; }
+  input[type=range] { width:100%; }
+  .btns { display:flex; flex-wrap:wrap; gap:4px; }
+  button { background:#22303a; color:var(--fg); border:1px solid #33444f; border-radius:6px; padding:4px 8px; cursor:pointer; font:inherit; font-size:12px; }
+  button:hover { background:#2c3e4a; }
+  #parts div { display:flex; align-items:center; gap:6px; padding:2px 4px; border-radius:5px; cursor:pointer; }
+  #parts div:hover, #parts div.sel { background:#2a3a44; }
+  #parts .num { color:var(--mut); width:20px; text-align:right; font-variant-numeric:tabular-nums; }
+  #parts .est { color:var(--warn); font-size:11px; margin-left:auto; }
+  #info { bottom:10px; left:10px; max-width:380px; display:none; }
+  #info b { font-size:14px; }
+  #info .src { color:var(--mut); font-size:12px; margin-top:4px; }
+  #legend { bottom:10px; right:10px; color:var(--mut); font-size:11px; max-width:250px; }
+  .tag { display:inline-block; padding:0 5px; border-radius:4px; font-size:11px; }
+  .t-ok { background:#1f3b29; color:var(--acc); } .t-est { background:#3e3417; color:var(--warn); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="top" class="panel">
+  <h1>Volvo Penta 2003T + MS2B reverse gear</h1>
+  <div class="sub">Ocean Spirit (SA32A) · 3-cyl turbo diesel, 1.278 L, 43 hp @ 3200 rpm · bore 79 / stroke 87 mm</div>
+  <div class="sub" style="margin-top:4px">Overall ≈ 794 L × 487 W × 617 H mm (brochure drawing). Origin: crank centreline at front pulley face; x aft, y up, z port.</div>
+</div>
+
+<div id="ctrl" class="panel">
+  <h2>View</h2>
+  <div class="btns">
+    <button data-v="iso">3/4</button><button data-v="stbd">Starboard</button><button data-v="port">Port</button>
+    <button data-v="front">Front</button><button data-v="top">Top</button>
+  </div>
+  <label class="row"><input type="checkbox" id="dims" checked> Brochure dimensions</label>
+  <label class="row"><input type="checkbox" id="lbls"> Part labels</label>
+  <label class="row"><input type="checkbox" id="bed" checked> Mount plane / shaft line</label>
+  <h2>Explode</h2>
+  <input type="range" id="explode" min="0" max="1" step="0.01" value="0">
+  <h2>Parts <span style="text-transform:none;letter-spacing:0">(№ = workshop manual components guide)</span></h2>
+  <div id="parts"></div>
+</div>
+
+<div id="info" class="panel"></div>
+<div id="legend" class="panel">
+  <span class="tag t-ok">measured</span> overall envelope, crank height, mounts, flange from Volvo Penta brochure drawing.<br>
+  <span class="tag t-est">est.</span> part size/position fitted by eye from manual photos (±20–30 mm). Layout matched to photos of a 2003T (868225) with MS2B 2.37:1: injection side port, turbo/heat exchanger starboard.
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+// ---------- setup (units: mm, scene scaled 1/1000 → metres) ----------
+const S = 0.001;
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.shadowMap.enabled = true;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0f1418);
+const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 50);
+const controls = new THREE.OrbitControls(camera, canvas);
+controls.enableDamping = true;
+const CENTER = new THREE.Vector3(400*S, 100*S, 0);
+controls.target.copy(CENTER);
+
+scene.add(new THREE.HemisphereLight(0xdde8f0, 0x2a2620, 0.75));
+const sun = new THREE.DirectionalLight(0xffffff, 0.9);
+sun.position.set(-0.6, 1.4, 1.0); sun.castShadow = true;
+sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera, { left:-1, right:1, top:1, bottom:-1, near:0.1, far:5 });
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xbfd4ff, 0.35); fill.position.set(1.2, 0.4, -1.0); scene.add(fill);
+
+const root = new THREE.Group(); root.scale.setScalar(S); scene.add(root);
+
+// ---------- materials ----------
+const M = (c, r=0.6, m=0.2) => new THREE.MeshStandardMaterial({ color:c, roughness:r, metalness:m });
+const mat = {
+  green: M(0x0e6466, 0.35, 0.3),     // Volvo Penta teal (as repainted in photos)
+  greenD: M(0x0b5557, 0.4, 0.3),
+  brass: M(0xb08d3c, 0.4, 0.8),
+  glass: new THREE.MeshStandardMaterial({ color:0xe8f4ff, roughness:0.1, metalness:0, transparent:true, opacity:0.55 }),
+  alu: M(0xc9ccce, 0.55, 0.2),
+  steel: M(0x8b9196, 0.35, 0.8),
+  black: M(0x1b1d1f, 0.7, 0.2),
+  rubber: M(0x111111, 0.9, 0.0),
+  rust: M(0x5b4a3a, 0.8, 0.3),
+  copper: M(0xb87333, 0.35, 0.8),
+  blue: M(0x2b4f8a, 0.5, 0.2),
+  red: M(0x9c2a22, 0.5, 0.2),
+  white: M(0xdadada, 0.5, 0.1),
+};
+
+// ---------- helpers ----------
+function box(w,h,d, m, x,y,z) { const o = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), m); o.position.set(x,y,z); return o; }
+function boxR(x0,x1,y0,y1,z0,z1,m) { return box(x1-x0,y1-y0,z1-z0,m,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2); }
+function cyl(r,len,m, axis='y', x=0,y=0,z=0, seg=32, r2) {
+  const o = new THREE.Mesh(new THREE.CylinderGeometry(r2 ?? r, r, len, seg), m);
+  if (axis==='x') o.rotation.z = -Math.PI/2; if (axis==='z') o.rotation.x = Math.PI/2;
+  o.position.set(x,y,z); return o;
+}
+function tube(pts, r, m, closed=false) {
+  const c = new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)), closed);
+  return new THREE.Mesh(new THREE.TubeGeometry(c, 64, r, 12, closed), m);
+}
+
+const parts = [];
+function part(id, name, num, est, desc, build) {
+  const g = new THREE.Group(); g.name = id;
+  build(g);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.partId = id; } });
+  root.add(g);
+  const bb = new THREE.Box3().setFromObject(g);
+  const c = bb.getCenter(new THREE.Vector3()).divideScalar(S);
+  const p = { id, name, num, est, desc, g, home: g.position.clone(), center: c };
+  parts.push(p); return p;
+}
+
+// ---------- engine ----------
+// Brochure envelope (mm): crank y=0; top 380 (+46 highest point); sump -191; mount plane -78;
+// width 274 (starboard/turbo side) / 213 (port/injection side); mounts 410 across, x=127 & 500;
+// engine 537 + MS2 257 = 794; output flange 67 below crank, 7° down.
+// Layout per photos of a 2003T (plate 2003T 868225) + MS2B 2.37: injection pumps port, turbo/exhaust/heat exchanger starboard.
+
+part('block','Cylinder block',null,false,'Cast-iron 3-cylinder block. Length/height from brochure envelope.', g=>{
+  g.add(boxR(40,480,-60,170,-120,120,mat.green));
+  for (const x of [120,225,330]) g.add(cyl(48,180,mat.green,'y',x,60,118));
+  g.add(boxR(15,45,-60,175,-130,130,mat.greenD)); // timing gear case
+});
+
+part('sump','Oil sump',null,true,'Ribbed sump, bottom 191 mm below crank (brochure).', g=>{
+  g.add(boxR(60,475,-150,-60,-135,135,mat.green));
+  g.add(boxR(110,445,-191,-150,-112,112,mat.green));
+  for (let x=140;x<=420;x+=40) g.add(boxR(x-4,x+4,-185,-70,135,140,mat.green));
+  g.add(cyl(12,10,mat.steel,'y',300,-196,0));
+});
+
+part('head','Cylinder head',null,true,'Cast-iron head, centred over the crank; three round core-plug bosses on the port face (photos).', g=>{
+  g.add(boxR(55,445,170,300,-110,110,mat.green));
+  for (const x of [120,225,330]) g.add(cyl(26,8,mat.green,'z',x,235,114));
+});
+
+part('rocker','Valve (rocker) cover',null,true,'Cast cover with VOLVO PENTA lettering along the starboard edge and three domed nuts; top at 380 mm (brochure).', g=>{
+  g.add(boxR(70,430,300,368,-88,88,mat.green));
+  g.add(boxR(85,415,368,380,-72,72,mat.green));
+  for (const x of [130,250,370]) { g.add(cyl(24,8,mat.green,'y',x,384,10)); g.add(cyl(10,10,mat.green,'y',x,392,10)); }
+  g.add(boxR(110,175,380,381.5,35,65,mat.blue));
+  g.add(boxR(290,350,380,381.5,35,65,mat.brass));
+  const c=document.createElement('canvas'); c.width=1024; c.height=110; const x=c.getContext('2d');
+  x.fillStyle='#0e6466'; x.fillRect(0,0,1024,110); x.fillStyle='#0a4e50'; x.font='700 84px Georgia,serif'; x.textBaseline='middle'; x.fillText('VOLVO PENTA',150,58);
+  const tx=new THREE.CanvasTexture(c); tx.encoding=THREE.sRGBEncoding;
+  const pl=new THREE.Mesh(new THREE.PlaneGeometry(310,33), new THREE.MeshStandardMaterial({map:tx,roughness:.4,metalness:.3}));
+  pl.rotation.x=-Math.PI/2; pl.position.set(250,380.6,-48); g.add(pl);
+});
+
+part('flyhsg','Flywheel housing',null,true,'Bell housing between block and MS2B (engine section ends 537 mm from front).', g=>{
+  g.add(cyl(185,57,mat.green,'x',508,-10,0,48));
+});
+
+part('gear','MS2B reverse gear (2.37:1)',null,false,'Volvo Penta MS2B 852715, ratio 2.37:1, 7° down angle, 257 mm long (brochure). Grey finned case, black filler cap, red dipstick (photos).', g=>{
+  g.add(boxR(537,580,-140,95,-120,120,mat.alu));               // adaptor flange
+  g.add(boxR(580,690,-130,80,-95,95,mat.alu));                 // finned body
+  for (let i=0;i<5;i++) for (const s of [-1,1]) g.add(boxR(590+i*20,600+i*20,-110,60,s*95,s*108,mat.alu));
+  g.add(boxR(600,660,80,110,-40,40,mat.alu));                  // filler boss
+  g.add(cyl(36,22,mat.black,'y',630,120,-5));                  // filler cap
+  g.add(boxR(615,645,130,140,-8,4,mat.black));
+  g.add(cyl(6,40,mat.alu,'y',665,110,45)); const r = new THREE.Mesh(new THREE.TorusGeometry(14,4,8,20), mat.red); r.position.set(665,140,45); g.add(r);
+  g.add(cyl(80,70,mat.alu,'x',725,-60,0,40,95));               // tail cone
+  g.add(boxR(605,665,-20,15,-112,-100,mat.brass));              // nameplate (stbd)
+  g.add(boxR(600,640,20,30,100,150,mat.alu));                  // shift lever
+});
+
+part('flange','Output flange (prop shaft coupling)',null,false,'Centre 794 mm aft of front, 67 mm below crank centreline, 7° down (brochure); 4-stud flange (photos).', g=>{
+  const sub = new THREE.Group();
+  sub.add(cyl(40,40,mat.alu,'x',-20,0,0));
+  sub.add(cyl(55,14,mat.alu,'x',-7,0,0));
+  for (let i=0;i<4;i++){ const a=i*Math.PI/2+Math.PI/4; sub.add(cyl(5,25,mat.steel,'x',8,Math.cos(a)*35,Math.sin(a)*35)); }
+  sub.position.set(794,-67,0); sub.rotation.z = -7*Math.PI/180; g.add(sub);
+  g.add(tube([[720,-110,-60],[760,-120,-80],[790,-110,-120]],10,mat.alu)); // cooling pipe tail
+});
+
+function mount(g, x, z, yBr) {
+  const s = Math.sign(z);
+  const inner = s*120;
+  g.add(boxR(x-40,x+40,yBr-12,yBr, Math.min(inner,z+s*40), Math.max(inner,z+s*40), mat.green)); // outrigger bracket
+  g.add(boxR(x-40,x+40,-66,yBr, s>0?z-30:z+20, s>0?z-20:z+30, mat.green));                   // drop to pad
+  g.add(boxR(x-32,x+32,-116,-78,z-38,z+38,mat.rubber));                                         // rubber block
+  g.add(cyl(8,70,mat.steel,'y',x,-50,z));
+  g.add(boxR(x-70,x+70,-122,-116,z-30,z+30,mat.green));                                         // base flange
+}
+part('mounts','Flexible engine mounts (×4)',null,false,'Bolt centres 410 mm across; front at 127 mm, rear at 500 mm from front (373 spacing); crank 78 mm above mount plane (brochure). Outrigger brackets + rectangular rubber blocks (photos).', g=>{
+  for (const z of [-205,205]) { mount(g,127,z,-30); mount(g,500,z,-30); }
+});
+
+part('pulleys','Crank pulley, belt & idler/pump pulley',null,true,'Notched V-belt: crank → alternator → lower pulley (photos).', g=>{
+  g.add(cyl(75,24,mat.green,'x',0,0,0)); g.add(cyl(28,30,mat.green,'x',-6,0,0));
+  g.add(cyl(52,20,mat.green,'x',2,-25,-145));
+  g.add(tube([[2,-75,0],[2,-77,-145],[2,-25,-197],[2,215,-200],[2,250,-165],[2,200,-133],[2,45,60],[2,-20,75]],6,mat.black,true));
+});
+
+part('alt','Alternator',6,true,'Front starboard, high (photos).', g=>{
+  g.add(cyl(65,100,mat.green,'x',60,215,-165));
+  for (let i=0;i<5;i++) g.add(cyl(67,4,mat.green,'x',25+i*18,215,-165));
+  g.add(cyl(35,18,mat.green,'x',2,215,-165));
+  g.add(boxR(20,50,120,165,-200,-130,mat.green)); // adjusting arm
+});
+
+part('oilfilt','Oil filter (spin-on)',null,true,'White spin-on filter, front starboard low, below alternator (photos).', g=>{
+  g.add(cyl(40,95,mat.white,'z',75,45,-170));
+  g.add(cyl(30,20,mat.green,'z',75,45,-125));
+});
+
+part('oilfill','Oil filler cap',null,true,'Black bayonet cap on the timing case, front centre (photos).', g=>{
+  g.add(cyl(38,16,mat.black,'x',8,110,25)); g.add(boxR(-4,4,96,124,-5,55,mat.black));
+});
+
+part('starter','Starter motor',7,true,'Starboard, low, bolted to flywheel housing.', g=>{
+  g.add(cyl(46,150,mat.green,'x',415,-55,-165));
+  g.add(cyl(26,90,mat.green,'x',395,-5,-178));
+});
+
+part('hx','Heat exchanger + exhaust manifold',null,true,'Fresh-water cooled: water-jacketed exhaust manifold on the starboard side of the head, with the cylindrical heat exchanger outboard of it and a square bolted housing on top (photos).', g=>{
+  g.add(boxR(90,400,195,292,-175,-110,mat.green));
+  g.add(cyl(50,200,mat.green,'x',235,250,-218));
+  const d=new THREE.Mesh(new THREE.SphereGeometry(50,24,16),mat.green); d.scale.x=0.5; d.position.set(335,250,-218); g.add(d);
+  g.add(cyl(53,12,mat.green,'x',135,250,-218));
+  g.add(boxR(235,325,292,395,-185,-105,mat.green));
+  for (const [bx,bz] of [[245,-175],[315,-175],[245,-115],[315,-115]]) g.add(cyl(7,8,mat.green,'y',bx,399,bz));
+  g.add(tube([[345,250,-218],[375,275,-240],[410,330,-240]],10,mat.green));
+  g.add(tube([[150,300,-218],[170,330,-190],[235,345,-180]],10,mat.green));
+});
+
+part('turbo','Turbo-compressor',null,true,'2003T only. Starboard top at the aft end of the manifold, shaft nearly fore-aft: turbine forward, compressor aft against the black silencer (photos).', g=>{
+  const tg=new THREE.Group(); tg.position.set(410,285,-152); tg.rotation.y=1.22; g.add(tg);
+  const t=new THREE.Mesh(new THREE.TorusGeometry(46,26,16,32),mat.green); t.position.z=-52; tg.add(t);
+  tg.add(cyl(50,48,mat.green,'z',0,0,-52));
+  tg.add(cyl(28,40,mat.green,'z',0,0,-8));
+  const c=new THREE.Mesh(new THREE.TorusGeometry(40,19,16,32),mat.green); c.position.z=38; tg.add(c);
+  tg.add(cyl(44,32,mat.green,'z',0,0,38));
+  tg.add(cyl(24,22,mat.rubber,'z',0,0,62));
+});
+
+part('silencer','Inlet air silencer',12,true,'Flat black box standing upright at the aft starboard corner, mounted on the compressor inlet, broad face aft; overhangs the flywheel housing (photos). Top ≈426 mm above crank = highest point (brochure).', g=>{
+  const sg=new THREE.Group(); sg.position.set(512,318,-112); sg.rotation.y=1.22; g.add(sg);
+  sg.add(box(140,205,62,mat.black,0,0,0));
+  sg.add(box(146,14,68,mat.black,0,95,0));
+  sg.add(box(120,180,6,mat.black,0,-5,33));
+  g.add(tube([[505,405,-80],[470,415,-30],[430,385,20]],6,mat.black));
+});
+
+part('elbow','Exhaust elbow (wet)',1,true,'Large cast elbow: rises from the turbine at the square housing, sweeps aft along the starboard top and turns down to a stub with the rubber exhaust hose at the aft starboard corner (photos).', g=>{
+  g.add(tube([[325,345,-150],[375,378,-205],[445,350,-235],[505,265,-237],[535,200,-237]],34,mat.green));
+  g.add(tube([[535,200,-237],[560,150,-235],[595,95,-233]],37,mat.rubber));
+  const r=new THREE.Mesh(new THREE.TorusGeometry(38,4,8,24),mat.steel); r.position.set(545,180,-236); r.rotation.y=Math.PI/2; r.rotation.x=0.45; g.add(r);
+});
+
+part('inman','Inlet manifold + boost pipe',null,true,'Inlet is on the PORT side of the head. The big teal boost pipe leaves the compressor, drops, loops round the aft end above the gearbox filler and comes forward into the port side of the head (photos).', g=>{
+  g.add(boxR(90,400,238,292,110,140,mat.green));
+  g.add(tube([[452,258,-172],[470,228,-176],[497,178,-160],[540,125,-110],[565,115,-20],[558,125,70],[520,175,128],[460,240,132],[395,266,126]],27,mat.green));
+  for (const [cx,cy,cz] of [[458,249,-173],[476,217,-175]]) { const r=new THREE.Mesh(new THREE.TorusGeometry(29,3,8,24),mat.steel); r.position.set(cx,cy,cz); r.rotation.y=Math.PI/2; r.rotation.z=0.9; g.add(r); }
+});
+
+part('distbox','Electrical distribution box',4,true,'Relay/fuse box with clear lid and round multi-pin connector, front starboard top (photos).', g=>{
+  g.add(boxR(40,130,320,380,-200,-120,mat.green));
+  g.add(boxR(45,125,380,400,-195,-125,mat.glass));
+  g.add(cyl(20,30,mat.black,'x',30,350,-180));
+});
+
+part('tsend','Temperature sender',3,true,'Coolant temperature sender at the thermostat housing.', g=>{
+  g.add(cyl(10,40,mat.copper,'z',60,330,-80));
+});
+
+part('thermo','Thermostat housing + lifting eye',null,true,'Front of head; lifting eye at the front top beside the fuel filter (photos, manual step 18).', g=>{
+  g.add(boxR(30,95,300,350,-80,0,mat.green));
+  const eye = new THREE.Mesh(new THREE.TorusGeometry(22,6,10,24), mat.green); eye.position.set(48,372,-40); g.add(eye);
+});
+
+part('ffilt','Fuel filter',5,true,'Bosch fine filter (1 457 434 051) hanging from a bracket at the front, top (photos).', g=>{
+  g.add(cyl(45,120,mat.alu,'y',5,215,45));
+  g.add(cyl(48,30,mat.green,'y',5,290,45));
+  g.add(boxR(-10,40,280,310,60,110,mat.green));
+});
+
+part('ipumps','Fuel injection pumps (×3)',13,true,'Individual pumps along the port side of the block (photos).', g=>{
+  for (const x of [130,235,340]) { g.add(boxR(x-22,x+22,60,160,120,160,mat.green)); g.add(cyl(10,24,mat.steel,'y',x,172,140)); }
+  g.add(boxR(95,375,110,130,150,170,mat.green));
+});
+
+part('injectors','Injectors + pressure pipes',2,true,'Pressure pipes rise up the port side of the head to the injectors beside the rocker cover (photos).', g=>{
+  [130,235,340].forEach(x=>{
+    g.add(cyl(12,45,mat.green,'y',x+20,318,100));
+    g.add(tube([[x,182,140],[x+4,215,152],[x+10,300,148],[x+20,345,100]],4,mat.green));
+  });
+  g.add(tube([[140,345,100],[260,349,100],[370,345,100],[425,335,95]],5,mat.green));
+});
+
+part('feedpump','Feed pump (lift pump)',9,true,'Port side, forward of the injection pumps, with hose barbs (photos).', g=>{
+  g.add(cyl(38,40,mat.green,'z',75,100,160));
+  g.add(boxR(55,95,80,120,120,145,mat.green));
+  g.add(cyl(7,40,mat.alu,'x',60,120,185)); g.add(cyl(7,40,mat.alu,'x',90,90,185));
+});
+
+part('decomp','Decompression device',11,true,'Decompression lever, port side top front.', g=>{
+  g.add(cyl(8,40,mat.steel,'z',70,330,105));
+  g.add(boxR(62,78,330,380,118,126,mat.green));
+});
+
+part('serial','Engine serial number plate',10,true,'Brass plate "2003T 868225" on the front of the block below the fuel filter (photos).', g=>{
+  g.add(boxR(10,12,140,160,-10,90,mat.brass));
+});
+
+part('dipstick','Oil dipstick',14,true,'Red handle, port side at the block/sump joint below the injection pumps (photos).', g=>{
+  g.add(cyl(5,110,mat.steel,'y',200,-65,150));
+  const r = new THREE.Mesh(new THREE.TorusGeometry(15,5,8,20), mat.red); r.position.set(200,0,150); r.rotation.y=Math.PI/2; g.add(r);
+});
+
+part('swpump','Sea-water pump',15,true,'Gear-driven impeller pump, front low on the port side, 6-screw cover facing forward; outlet pipe runs back along the sump (photos).', g=>{
+  g.add(cyl(55,45,mat.green,'x',15,-60,135));
+  g.add(cyl(57,8,mat.green,'x',-10,-60,135));
+  for (let i=0;i<6;i++){ const a=i*Math.PI/3; g.add(cyl(5,6,mat.steel,'x',-15,-60+Math.cos(a)*45,135+Math.sin(a)*45)); }
+  g.add(tube([[20,-110,150],[40,-150,175],[150,-150,185],[300,-140,185]],12,mat.green));
+});
+
+part('governor','Speed / stop control housing',null,true,'Control lever housing with throttle and stop levers, port side low at the front (photos).', g=>{
+  g.add(boxR(35,115,-55,45,120,165,mat.green));
+  g.add(boxR(60,70,-40,-90,165,172,mat.steel));
+  g.add(boxR(90,100,-10,-70,165,172,mat.steel));
+});
+
+part('drain','Cooling water drain cock',8,true,'Drain tap, starboard low on block.', g=>{
+  g.add(cyl(8,40,mat.copper,'z',300,-45,-140));
+});
+
+// ---------- reference geometry: mount plane & shaft line ----------
+const bed = new THREE.Group(); root.add(bed);
+{
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(900,560), new THREE.MeshStandardMaterial({ color:0x2a333a, roughness:1, transparent:true, opacity:0.55, side:THREE.DoubleSide }));
+  plane.rotation.x = -Math.PI/2; plane.position.set(400,-122,0); plane.receiveShadow = true; bed.add(plane);
+  const a = -7*Math.PI/180;
+  const p0 = new THREE.Vector3(794,-67,0), dir = new THREE.Vector3(Math.cos(a),Math.sin(a),0);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(12.5,12.5,500,16), mat.steel);
+  shaft.position.copy(p0.clone().add(dir.clone().multiplyScalar(250))); shaft.rotation.z = -Math.PI/2 + a; bed.add(shaft);
+  const crank = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-60,0,0), new THREE.Vector3(860,0,0)]),
+    new THREE.LineDashedMaterial({ color:0x7bd389, dashSize:12, gapSize:8 }));
+  crank.computeLineDistances(); bed.add(crank);
+}
+
+// ---------- labels & dimensions ----------
+function textSprite(txt, color='#e6ecef', bg='rgba(15,20,24,.82)', px=34) {
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  x.font = `600 ${px}px system-ui,Segoe UI,sans-serif`;
+  const w = Math.ceil(x.measureText(txt).width)+24, h = px+18;
+  c.width = w; c.height = h;
+  x.font = `600 ${px}px system-ui,Segoe UI,sans-serif`;
+  x.fillStyle = bg; x.beginPath(); x.roundRect ? x.roundRect(0,0,w,h,10) : x.rect(0,0,w,h); x.fill();
+  x.fillStyle = color; x.textBaseline='middle'; x.fillText(txt,12,h/2+1);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map:t, depthTest:false, transparent:true }));
+  s.scale.set(w*0.42, h*0.42, 1); s.renderOrder = 10; return s;
+}
+const dims = new THREE.Group(); root.add(dims);
+const dimMat = new THREE.LineBasicMaterial({ color:0x7bd389, depthTest:false, transparent:true });
+function dim(a, b, txt, off) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), O = new THREE.Vector3(...off);
+  const A2 = A.clone().add(O), B2 = B.clone().add(O);
+  const g = new THREE.BufferGeometry().setFromPoints([A,A2,A2,B2,B2,B]);
+  const l = new THREE.LineSegments(g, dimMat); l.renderOrder = 9; dims.add(l);
+  const s = textSprite(txt,'#7bd389'); s.position.copy(A2.clone().add(B2).multiplyScalar(0.5)); dims.add(s);
+}
+dim([0,-191,0],[794,-191,0],'794 overall', [0,-120,260]);
+dim([0,-191,0],[537,-191,0],'537 engine', [0,-60,260]);
+dim([537,-191,0],[794,-191,0],'257 gear', [0,-60,260]);
+dim([0,-191,-274],[0,-191,213],'487 wide (274 + 213)', [-160,-40,0]);
+dim([-40,0,-274],[-40,426,-274],'426 above crank', [-80,0,0]);
+dim([-40,0,-274],[-40,-191,-274],'191 below crank', [-80,0,0]);
+dim([127,-122,260],[500,-122,260],'373 mount spacing', [0,0,40]);
+dim([127,-122,-205],[127,-122,205],'410 mount feet', [-170,0,0]);
+dim([-40,0,213],[-40,-78,213],'78 crank → mount plane', [-70,0,0]);
+dim([794,-67,0],[794,0,0],'67 drop, 7° down', [80,0,0]);
+
+const labels = new THREE.Group(); labels.visible = false; root.add(labels);
+for (const p of parts) {
+  const s = textSprite((p.num? p.num+' ' : '') + p.name, '#e6ecef', 'rgba(15,20,24,.78)', 26);
+  s.scale.multiplyScalar(0.8);
+  p.label = s; labels.add(s);
+}
+
+// ---------- UI ----------
+const list = document.getElementById('parts'), info = document.getElementById('info');
+const sorted = [...parts].sort((a,b)=> (a.num??99)-(b.num??99) || a.name.localeCompare(b.name));
+for (const p of sorted) {
+  const d = document.createElement('div');
+  d.innerHTML = `<input type="checkbox" checked><span class="num">${p.num??''}</span><span>${p.name}</span>${p.est?'<span class="est">est.</span>':''}`;
+  const cb = d.querySelector('input');
+  cb.onclick = e => { e.stopPropagation(); p.g.visible = cb.checked; p.label.visible = cb.checked; };
+  d.onclick = () => select(p.id);
+  p.row = d; list.appendChild(d);
+}
+let selected = null; const emissive = new THREE.Color(0x3a6f8f);
+function select(id) {
+  for (const p of parts) {
+    const on = p.id === id;
+    p.row.classList.toggle('sel', on);
+    p.g.traverse(o => { if (o.isMesh) { if (!o.userData.m0) o.userData.m0 = o.material; o.material = on ? highlight(o.userData.m0) : o.userData.m0; } });
+  }
+  selected = parts.find(p=>p.id===id) || null;
+  if (!selected) { info.style.display='none'; return; }
+  info.style.display='block';
+  info.innerHTML = `<b>${selected.num? selected.num+'. ':''}${selected.name}</b> <span class="tag ${selected.est?'t-est':'t-ok'}">${selected.est?'est.':'measured'}</span><div>${selected.desc}</div><div class="src">Centre ≈ x ${selected.center.x.toFixed(0)}, y ${selected.center.y.toFixed(0)}, z ${selected.center.z.toFixed(0)} mm</div>`;
+}
+const hlCache = new Map();
+function highlight(m) { if (!hlCache.has(m)) { const h = m.clone(); h.emissive = emissive; h.emissiveIntensity = 0.9; hlCache.set(m,h); } return hlCache.get(m); }
+
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(); let downAt = null;
+canvas.addEventListener('pointerdown', e => downAt = [e.clientX,e.clientY]);
+canvas.addEventListener('pointerup', e => {
+  if (!downAt || Math.hypot(e.clientX-downAt[0], e.clientY-downAt[1]) > 5) return;
+  mouse.set(e.clientX/innerWidth*2-1, -e.clientY/innerHeight*2+1);
+  ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObjects(parts.filter(p=>p.g.visible).map(p=>p.g), true)[0];
+  select(hit ? hit.object.userData.partId : null);
+});
+
+document.getElementById('dims').onchange = e => dims.visible = e.target.checked;
+document.getElementById('lbls').onchange = e => labels.visible = e.target.checked;
+document.getElementById('bed').onchange = e => bed.visible = e.target.checked;
+
+const ENG_C = new THREE.Vector3(300,110,0);
+const fixed = new Set(['block']);
+document.getElementById('explode').oninput = e => {
+  const t = +e.target.value;
+  for (const p of parts) {
+    if (fixed.has(p.id)) continue;
+    const d = p.center.clone().sub(ENG_C); d.x *= 0.6; if (d.lengthSq()<1) d.set(0,1,0);
+    d.normalize().multiplyScalar(t*220);
+    p.g.position.copy(p.home).add(d);
+  }
+  updateLabels();
+};
+function updateLabels() {
+  for (const p of parts) {
+    const bb = new THREE.Box3().setFromObject(p.g);
+    const c = bb.getCenter(new THREE.Vector3()).divideScalar(S);
+    const top = bb.max.y/S;
+    p.label.position.set(c.x, top+25, c.z);
+  }
+}
+updateLabels();
+
+const views = {
+  iso:   [[-1.05,0.85,1.35]],
+  stbd:  [[0.15,0.1,-2.7]],
+  port:  [[0.15,0.1,2.7]],
+  front: [[-2.4,0.1,0.001]],
+  top:   [[0.001,2.6,0]],
+};
+let anim = null;
+function setView(v) {
+  const to = new THREE.Vector3(...views[v][0]).add(controls.target);
+  anim = { from: camera.position.clone(), to, t:0 };
+}
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
+camera.position.set(...views.iso[0]).add(controls.target);
+
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+(function loop() {
+  requestAnimationFrame(loop);
+  if (anim) { anim.t = Math.min(1, anim.t+0.05); const k = 1-Math.pow(1-anim.t,3); camera.position.lerpVectors(anim.from, anim.to, k); if (anim.t>=1) anim=null; }
+  controls.update(); renderer.render(scene, camera);
+})();
+</script>
+</body>
+</html>

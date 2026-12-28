@@ -46,7 +46,7 @@ label{display:inline-flex;align-items:center;gap:4px;margin:0 8px 3px 0;font-siz
 <canvas id="c"></canvas>
 <div id="panel">
   <h1>Ocean Spirit · SA32A</h1>
-  <div class="sub">SHEARWATER 39 · EXTERIOR v1.2</div>
+  <div class="sub">SHEARWATER 39 · EXTERIOR v1.3</div>
   <table>
     <tr><td>LOD</td><td>12.00 m</td></tr>
     <tr><td>LWL</td><td>10.30 m</td></tr>
@@ -611,35 +611,158 @@ if (typeof module !== 'undefined' && typeof window === 'undefined') module.expor
 const SIM={on:false,run:true,t:0,speed:1,irr:false,H:1.6,T:3.6,head:90,kn:0,windKn:0,sail:'bare',bH:3.6,
   comps:[],brk:null,heave:0,pitch:0,capsized:false,recovered:false,trace:[],boat:makeBoat()};
 const KN=0.5144;
-// ocean (boat frame, centred on the roll pivot)
-const OCN=240,OSEG=170;
-const oGeo=new THREE.PlaneGeometry(OCN,OCN,OSEG,OSEG);oGeo.rotateX(-Math.PI/2);
-const oCol=new Float32Array(oGeo.attributes.position.count*3);oGeo.setAttribute('color',new THREE.BufferAttribute(oCol,3));
-const ocean=new THREE.Mesh(oGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.55,metalness:0,transparent:true,opacity:0.9,side:THREE.DoubleSide}));
-ocean.position.x=PIV.x;ocean.visible=false;scene.add(ocean);
-const oX=Float32Array.from({length:oGeo.attributes.position.count},(_,i)=>oGeo.attributes.position.getX(i));
-const oZ=Float32Array.from({length:oGeo.attributes.position.count},(_,i)=>oGeo.attributes.position.getZ(i));
+// ocean (boat frame, centred on the roll pivot) — GPU Gerstner surface, sky reflection, foam, spray
+const NW=18;
+function oceanGeo(){const N=300,R=900,pos=[],idx=[],m=u=>Math.sign(u)*R*Math.pow(Math.abs(u),2.1);
+  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++)pos.push(m(i/N*2-1),0,m(j/N*2-1));
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+1,c=a+N+1,d=c+1;idx.push(a,c,b,b,c,d);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);return g;}
+const SKY={hor:new THREE.Color(),zen:new THREE.Color(),sun:new THREE.Vector3(-0.45,0.42,0.78).normalize()};
+const oU={uChop:{value:0},uWD:{value:new THREE.Vector2(0,1)},uC:{value:[...Array(6)].map(()=>new THREE.Vector4())},uCP:{value:[...Array(6)].map(()=>new THREE.Vector2())},uT:{value:0},uN:{value:0},uW:{value:[...Array(NW)].map(()=>new THREE.Vector4())},uP:{value:[...Array(NW)].map(()=>new THREE.Vector2())},
+  uQ:{value:0.6},uB:{value:new THREE.Vector4(0,0,1,0)},uBon:{value:0},uWind:{value:0},uStorm:{value:0},uHull:{value:0},uSpd:{value:0},
+  uHor:{value:SKY.hor},uZen:{value:SKY.zen},uSun:{value:SKY.sun},uDeep:{value:new THREE.Color()},uShip:{value:new THREE.Vector3()}};
+const OCEAN_COMMON=`
+uniform float uT,uQ,uBon,uWind,uStorm,uHull,uSpd;uniform int uN;uniform vec4 uW[${NW}];uniform vec2 uP[${NW}];uniform vec4 uC[6];uniform vec2 uCP[6];uniform float uChop;uniform vec2 uWD;uniform vec4 uB;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*vnoise(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+float chh(float x){return .5*(exp(x)+exp(-x));}
+float brk(vec2 q){if(uBon<.5)return 0.;vec2 D=vec2(cos(uB.w),sin(uB.w));float s=dot(D,q),u=(s-uB.y)/uB.z;
+  if(u<-6.||u>4.)return 0.;float w=-D.y*q.x+D.x*q.y,env=exp(-(w*w)/676.),ch=chh(u>0.?u*1.7:u*.75);return env*uB.x/(ch*ch);}
+`;
+const oMat=new THREE.ShaderMaterial({uniforms:oU,transparent:true,side:THREE.DoubleSide,
+vertexShader:OCEAN_COMMON+`
+varying vec3 vWP,vN;varying float vFoam,vH,vBrk;varying vec2 vXZ;
+void main(){vec3 p=position;vec3 d=vec3(0.);float dxx=0.,dzz=0.,dxz=0.,hx=0.,hz=0.;
+  float dist=length(p.xz);
+  for(int i=0;i<${NW};i++){if(i>=uN)break;vec4 w=uW[i];float a=w.x,k=w.y;vec2 D=w.zw;
+    float fade=clamp(1.5-dist*k/40.,0.,1.);a*=fade;
+    float Qi=uQ/(k*max(a,1e-4)*float(uN)+1e-4);Qi=min(Qi,uQ/(k*max(a,1e-4)+1e-4));
+    float th=k*dot(D,p.xz)-uP[i].x*uT+uP[i].y,s=sin(th),c=cos(th);
+    d.x-=Qi*a*D.x*s;d.z-=Qi*a*D.y*s;d.y+=a*c;
+    hx-=a*k*D.x*s;hz-=a*k*D.y*s;dxx-=Qi*a*k*D.x*D.x*c;dzz-=Qi*a*k*D.y*D.y*c;dxz-=Qi*a*k*D.x*D.y*c;}
+  for(int i=0;i<6;i++){vec4 w=uC[i];float a=w.x*uChop,k=w.y;vec2 D=w.zw;float fade=clamp(1.5-dist*k/40.,0.,1.);a*=fade;
+    float Qi=.55/(k*max(a,1e-4)*6.+1e-4);float th=k*dot(D,p.xz)-uCP[i].x*uT+uCP[i].y,s=sin(th),c=cos(th);
+    d.x-=Qi*a*D.x*s;d.z-=Qi*a*D.y*s;d.y+=a*c;hx-=a*k*D.x*s;hz-=a*k*D.y*s;dxx-=Qi*a*k*D.x*D.x*c;dzz-=Qi*a*k*D.y*D.y*c;dxz-=Qi*a*k*D.x*D.y*c;}
+  float b=brk(p.xz),e=.35,bx=(brk(p.xz+vec2(e,0))-b)/e,bz=(brk(p.xz+vec2(0,e))-b)/e;
+  vec2 BD=vec2(cos(uB.w),sin(uB.w));d.y+=b;d.xz+=BD*b*.35;hx+=bx;hz+=bz;
+  vec3 tx=vec3(1.+dxx,hx,dxz),tz=vec3(dxz,hz,1.+dzz);vN=normalize(cross(tz,tx));
+  float J=(1.+dxx)*(1.+dzz)-dxz*dxz;vFoam=clamp((mix(.55,.86,uStorm)-J)*3.2,0.,1.);
+  vBrk=uB.x>0.?clamp(b/uB.x,0.,1.):0.;vH=d.y;vXZ=p.xz;
+  vec4 wp=modelMatrix*vec4(p+d,1.);vWP=wp.xyz;gl_Position=projectionMatrix*viewMatrix*wp;}`,
+fragmentShader:OCEAN_COMMON+`
+uniform vec3 uHor,uZen,uSun,uDeep,uShip;varying vec3 vWP,vN;varying float vFoam,vH,vBrk;varying vec2 vXZ;
+vec3 sky(vec3 r){float y=max(r.y,0.);vec3 c=mix(uHor,uZen,pow(y,.45));
+  float sd=max(dot(r,uSun),0.);c+=vec3(1.,.93,.8)*(pow(sd,900.)*12.*(1.-uStorm*.85)+pow(sd,8.)*.25*(1.-uStorm*.6));return c;}
+void main(){vec3 V=normalize(cameraPosition-vWP);float dist=length(cameraPosition-vWP);
+  // capillary / wind ripples
+  vec2 q=vXZ;float rf=clamp(1.-dist/140.,0.,1.)*(.12+.5*clamp(uWind/20.,0.,1.5));
+  vec2 g=vec2(0.);float t=uT;
+  g+=vec2(cos(q.x*1.9+q.y*.6+t*2.3),cos(q.y*2.1-q.x*.4+t*2.0))*.35;
+  g+=vec2(cos(q.x*4.3-q.y*2.2+t*3.4),cos(q.y*3.7+q.x*1.9-t*3.1))*.2;
+  g+=vec2(cos(q.x*9.1+q.y*5.3-t*4.9),cos(-q.y*8.3+q.x*6.1+t*4.2))*.1;
+  g+=(vec2(vnoise(q*1.3+t*.6),vnoise(q*1.3+31.-t*.6))-.5)*.6;
+  vec3 N=normalize(vN+vec3(g.x,0.,g.y)*rf);if(!gl_FrontFacing)N=-N;
+  float NV=max(dot(N,V),0.),F=.02+.98*pow(1.-NV,5.);
+  vec3 R=reflect(-V,N);R.y=abs(R.y);vec3 refl=sky(R);
+  // body colour with subsurface scatter through thin crests (backlit)
+  float sss=pow(max(dot(V,-vec3(uSun.x,0.,uSun.z)),0.),2.)*clamp(vH*.35+.25,0.,1.)+clamp(vH*.12,0.,.4);
+  vec3 body=uDeep+vec3(.0,.13,.12)*sss*(1.-uStorm*.5)+vec3(.0,.03,.04)*max(N.y,0.);
+  vec3 col=mix(body,refl,F);
+  vec3 H=normalize(V+uSun);col+=vec3(1.,.95,.85)*pow(max(dot(N,H),0.),280.)*2.2*(1.-uStorm*.8);
+  // foam: whitecaps, breaker crest, hull contact, wake
+  float n=fbm(q*.55+vec2(t*.15,0.)),n2=fbm(q*2.3-t*.3);
+  float wc=smoothstep(4.,16.,uWind),fw=vFoam*wc*smoothstep(.62-.18*uStorm,.82,n+.3*n2)*(.55+.45*smoothstep(.3,.7,fbm(vec2(q.x*.12,q.y*.5))));
+  float fb=smoothstep(.45,.85,vBrk+(n-.5)*.5)+smoothstep(.15,.5,vBrk)*smoothstep(.55,.75,n2)*.6;
+  float e=length(vec2(vXZ.x/5.9,vXZ.y/2.05));float fh=uHull*smoothstep(.35,0.,abs(e-1.05)-.05)*smoothstep(.4,.7,n2+n*.4);
+  float wk=0.;if(vXZ.x>4.5&&uSpd>.3){float xr=vXZ.x-4.5,wd=.6+xr*.28;wk=smoothstep(wd,wd*.4,abs(vXZ.y))*exp(-xr/(12.+uSpd*6.))*smoothstep(.4,.75,n2+n*.3)*clamp(uSpd/4.,0.,1.);}
+  vec2 wa=vec2(dot(q,uWD),dot(q,vec2(-uWD.y,uWD.x)));float sk=uStorm*smoothstep(.45,.75,fbm(vec2(wa.x*.04-t*.05,wa.y*.9)))*smoothstep(.3,.7,n2)*.75;
+  float foam=clamp(fw+fb+fh+wk+sk,0.,1.);vec3 fc=mix(vec3(.93,.96,.97),vec3(.82,.86,.88),uStorm)*(.75+.25*max(N.y,0.));
+  col=mix(col,fc,foam*.92);
+  // aerial perspective to horizon
+  float fog=1.-exp(-pow(dist/mix(520.,230.,uStorm),1.6));col=mix(col,uHor,fog);
+  float a=mix(.84,1.,max(F,foam));a=max(a,fog);
+  gl_FragColor=vec4(col,a);}`});
+const ocean=new THREE.Mesh(oceanGeo(),oMat);ocean.frustumCulled=false;ocean.position.x=PIV.x;ocean.visible=false;ocean.renderOrder=2;scene.add(ocean);
+// sky dome
+const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{uHor:{value:SKY.hor},uZen:{value:SKY.zen},uSun:{value:SKY.sun},uStorm:oU.uStorm,uT:oU.uT},
+ vertexShader:`varying vec3 vD;void main(){vD=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`uniform vec3 uHor,uZen,uSun;uniform float uStorm,uT;varying vec3 vD;
+ float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+ float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(p);p*=2.1;a*=.5;}return s;}
+ void main(){vec3 d=normalize(vD);float y=max(d.y,0.);vec3 c=mix(uHor,uZen,pow(y,.45));
+  float sd=max(dot(d,uSun),0.);c+=vec3(1.,.92,.75)*(pow(sd,1200.)*8.+pow(sd,12.)*.22)*(1.-uStorm*.8);
+  vec2 cp=d.xz/(d.y+.12)*1.6+vec2(uT*.01,0.);float cl=smoothstep(mix(.55,.3,uStorm),.9,fb(cp))*smoothstep(0.,.25,d.y);
+  vec3 cc=mix(vec3(.97,.97,.98),vec3(.48,.52,.56),uStorm*.9);c=mix(c,cc*(.85+.15*fb(cp*3.)),cl*mix(.75,.95,uStorm));
+  if(d.y<0.)c=uHor;gl_FragColor=vec4(c,1.);}`});
+const skyDome=new THREE.Mesh(new THREE.SphereGeometry(1500,32,16),skyMat);skyDome.visible=false;scene.add(skyDome);
+// spray particles (breaker crest + hull impact)
+const SPN=1400,spPos=new Float32Array(SPN*3),spVel=new Float32Array(SPN*3),spLife=new Float32Array(SPN);let spIdx=0;
+const spGeo=new THREE.BufferGeometry();spGeo.setAttribute('position',new THREE.BufferAttribute(spPos,3));
+const spTex=canvasTex(64,64,(x,w,h)=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.4,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,w,h);});
+const spray=new THREE.Points(spGeo,new THREE.PointsMaterial({size:0.55,map:spTex,transparent:true,depthWrite:false,opacity:0.85,color:0xf4f8fa}));
+spray.frustumCulled=false;spray.position.x=PIV.x;spray.visible=false;spray.renderOrder=3;scene.add(spray);
+for(let i=0;i<SPN;i++)spPos[i*3+1]=-999;
+function emit(x,y,z,vx,vy,vz){const i=spIdx;spIdx=(spIdx+1)%SPN;spPos[i*3]=x;spPos[i*3+1]=y;spPos[i*3+2]=z;spVel[i*3]=vx;spVel[i*3+1]=vy;spVel[i*3+2]=vz;spLife[i]=1.2+Math.random()*0.8;}
+function updateSpray(dt){const b=SIM.brk;
+  if(b){const D=[Math.cos(b.th),Math.sin(b.th)],cs=b.s0+b.c*(SIM.t-b.t0),n=Math.round(dt*SIM.speed*260*Math.min(1,b.H/3));
+    for(let k=0;k<n;k++){const w=(Math.random()*2-1)*45,env=Math.exp(-w*w/676);if(Math.random()>env)continue;
+      const s=cs+0.6+Math.random()*1.2,x=D[0]*s-D[1]*w,z=D[1]*s+D[0]*w;
+      emit(x,b.H*(0.75+Math.random()*0.35),z,D[0]*b.c*(0.5+Math.random()*0.4),1.5+Math.random()*3.5,D[1]*b.c*(0.5+Math.random()*0.4));}
+    if(Math.abs(cs)<3)for(let k=0;k<Math.round(dt*SIM.speed*900);k++){const x=(Math.random()-0.5)*10,sd=-Math.sign(D[1])||-1;
+      emit(x,1+Math.random()*1.5,sd*2.1,D[0]*3*Math.random(),5+Math.random()*7,D[1]*(2+Math.random()*4));}}
+  const hs=Math.abs(SIM.boat.om)*2+Math.abs(SIM.hv||0);
+  if(hs>1.2&&SIM.run)for(let k=0;k<Math.round(dt*SIM.speed*60*Math.min(4,hs-1.2));k++){const x=(Math.random()-0.5)*9,s=Math.random()<0.5?1:-1;
+    emit(x,0.2,s*2.0,0,1+Math.random()*2.5,s*(0.5+Math.random()*1.5));}
+  const g=9.81,d=dt*SIM.speed;
+  for(let i=0;i<SPN;i++){if(spLife[i]<=0)continue;spLife[i]-=d;spVel[i*3+1]-=g*d;
+    spPos[i*3]+=spVel[i*3]*d;spPos[i*3+1]+=spVel[i*3+1]*d;spPos[i*3+2]+=spVel[i*3+2]*d;
+    if(spLife[i]<=0||spPos[i*3+1]<-0.5){spLife[i]=0;spPos[i*3+1]=-999;}}
+  spGeo.attributes.position.needsUpdate=true;}
+const HOR0=new THREE.Color(0xd3e3ee),HOR1=new THREE.Color(0x8e989f),ZEN0=new THREE.Color(0x3a74b8),ZEN1=new THREE.Color(0x5b646c),DEEP0=new THREE.Color(0x03243a),DEEP1=new THREE.Color(0x0b2229);
+function updateOcean(dt){const st=Math.min(1,Math.max(0,(SIM.windKn-14)/36));oU.uStorm.value=st;oU.uWind.value=SIM.windKn*KN;oU.uT.value=SIM.t;
+  SKY.hor.copy(HOR0).lerp(HOR1,st);SKY.zen.copy(ZEN0).lerp(ZEN1,st);oU.uDeep.value.copy(DEEP0).lerp(DEEP1,st);
+  scene.fog.color.copy(SKY.hor);
+  const c=SIM.comps;oU.uN.value=Math.min(NW,c.length);c.slice(0,NW).forEach((q,i)=>{oU.uW.value[i].set(q.a,q.k,q.dx,q.dz);oU.uP.value[i].set(q.we,q.ph);});
+  {const th=SIM.head*D2R,V=SIM.kn*KN,L=[5.5,8,11,15,21,29],r=rng(3);oU.uWD.value.set(Math.cos(th),Math.sin(th));
+   L.forEach((l,i)=>{const k=2*Math.PI/l,w=Math.sqrt(G0*k),t2=th+(r()-0.5)*1.1,dx=Math.cos(t2),dz=Math.sin(t2);oU.uC.value[i].set(0.045*l/(2*Math.PI)*2*(i<2?0.7:1),k,dx,dz);oU.uCP.value[i].set(w+k*V*dx,r()*6.28);});
+   oU.uChop.value=Math.min(1.2,Math.pow(SIM.windKn/45,1.5));}
+  const steep=c.reduce((s,q)=>s+q.a*q.k,0);oU.uQ.value=Math.min(0.85,0.35+steep*2.5);
+  const b=SIM.brk;oU.uBon.value=b?1:0;if(b)oU.uB.value.set(b.H,b.s0+b.c*(SIM.t-b.t0),b.L,b.th);
+  oU.uHull.value=Math.min(1,0.25+Math.abs(SIM.boat.om)*0.8+Math.abs(SIM.hv||0)*0.5+SIM.kn*0.08);oU.uSpd.value=SIM.kn;
+  updateSpray(dt);}
 function rng(seed){return()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};}
-function buildSea(){const th=SIM.head*D2R,c=[];
-  if(!SIM.irr){const w=2*Math.PI/SIM.T;c.push({a:SIM.H/2,k:w*w/G0,w,th,ph:0});}
+function buildSea(){const th=SIM.head*D2R,c=[],lam=G0*SIM.T*SIM.T/(2*Math.PI);
+  SIM.Hmax=SIM.irr?lam/10:lam/7;SIM.Heff=Math.min(SIM.H,SIM.Hmax);SIM.limited=SIM.H>SIM.Hmax+0.05;SIM.lam=lam;
+  if(!SIM.irr){const w=2*Math.PI/SIM.T;c.push({a:SIM.Heff/2,k:w*w/G0,w,th,ph:0});}
   else{const r=rng(7),wp=2*Math.PI/SIM.T,N=18,w0=0.65*wp,w1=3.2*wp,dw=(w1-w0)/N;
-    for(let i=0;i<N;i++){const w=w0+dw*(i+0.2+0.6*r());const S=5/16*SIM.H*SIM.H*Math.pow(wp,4)/Math.pow(w,5)*Math.exp(-1.25*Math.pow(wp/w,4));
+    for(let i=0;i<N;i++){const w=w0+dw*(i+0.2+0.6*r());const S=5/16*SIM.Heff*SIM.Heff*Math.pow(wp,4)/Math.pow(w,5)*Math.exp(-1.25*Math.pow(wp/w,4));
       c.push({a:Math.sqrt(2*S*dw),k:w*w/G0,w,th:th+(r()-0.5)*0.8,ph:r()*6.283});}}
   const V=SIM.kn*KN;c.forEach(q=>{q.dx=Math.cos(q.th);q.dz=Math.sin(q.th);q.we=q.w+q.k*V*q.dx;});SIM.comps=c;}
 function etaW(x,z,t){let e=0;for(const q of SIM.comps)e+=q.a*Math.cos(q.k*(q.dx*x+q.dz*z)-q.we*t+q.ph);return e;}
 function etaB(x,z,t){const b=SIM.brk;if(!b)return 0;const s=Math.cos(b.th)*x+Math.sin(b.th)*z,u=(s-(b.s0+b.c*(t-b.t0)))/b.L;
   if(u<-6||u>4)return 0;const w=-Math.sin(b.th)*x+Math.cos(b.th)*z,env=Math.exp(-(w*w)/(26*26)),ch=Math.cosh(u>0?u*1.7:u*0.75);return env*b.H/(ch*ch);} // steep front face, longer back
-function sendBreaker(){const th=SIM.head*D2R,T=Math.max(SIM.T,6),c=Math.max(3,G0*T/(2*Math.PI)+SIM.kn*KN*Math.cos(th)),s0=-55;
-  SIM.brk={H:SIM.bH,th,c,s0,t0:SIM.t,L:Math.max(4,SIM.bH*1.6)};
-  const b=SIM.boat;b.impulse=breakerMoment(SIM.bH)*Math.min(1,Math.abs(Math.sin(th))*1.15);
+function sendBreaker(Hb){if(!(Hb>0))Hb=SIM.bH;SIM.nBrk=(SIM.nBrk||0)+1;const th=SIM.head*D2R,T=Math.max(SIM.T,6),c=Math.max(3,G0*T/(2*Math.PI)+SIM.kn*KN*Math.cos(th)),s0=-55;
+  SIM.brk={H:Hb,th,c,s0,t0:SIM.t,L:Math.max(4,Hb*1.6)};
+  const b=SIM.boat;b.impulse=breakerMoment(Hb)*Math.min(1,Math.abs(Math.sin(th))*1.15);
   b.impT=SIM.t+(-s0)/c-0.25;b.impSign=Math.sin(th)>=0?1:-1;}
+// spontaneous breaking crests: every regular crest breaks once H exceeds λ/7; in irregular seas the
+// chance per encounter (≤15 %) rises with steepness above Hs/λp ≈ 1/45 and with wind over 30 kn; breaker 0.6–1.1·Hs
+function autoBreak(){if(!SIM.auto||SIM.brk||SIM.t<(SIM.nextChk||8))return;const q=SIM.comps[0];if(!q)return;
+  const Te=Math.max(2,Math.abs(2*Math.PI/(SIM.irr?Math.sqrt(G0*2*Math.PI/SIM.lam)+2*Math.PI/SIM.lam*SIM.kn*KN*Math.cos(SIM.head*D2R):q.we)));
+  SIM.nextChk=SIM.t+Te;let P,Hb;const st=SIM.Heff/SIM.lam,wf=0.3+0.7*Math.min(1,Math.max(0,(SIM.windKn-20)/30));
+  if(!SIM.irr){if(!SIM.limited&&st<0.13)return;P=1;Hb=SIM.Heff;}
+  else{P=Math.min(0.15,Math.max(0,(st-1/45)*2)+0.03*Math.min(1,Math.max(0,(SIM.windKn-30)/30)));const r=Math.random();Hb=Math.min(SIM.lam/7,SIM.Heff*(0.6+0.5*r*r));}
+  if(Hb>0.6&&Math.random()<P)sendBreaker(Hb);}
 // sample hull footprint for heave / pitch / effective wave slope
 const SX=[-5,-2,1,4.3],SZ=1.5;
 function seaAtBoat(t){let sl=0,he=0,eb=0,es=0;
   for(const x of SX){const p=etaW(x,SZ,t),s=etaW(x,-SZ,t);sl+=(p-s)/(2*SZ);const m=(p+s)/2+0.7*etaB(x,0,t);he+=m;if(x<0)eb+=m;else es+=m;}
   return {alpha:-Math.atan(sl/SX.length),heave:he/SX.length,pitch:Math.atan((es-eb)/2/6.3)};}
 function wrapDeg(d){return((d+180)%360+360)%360-180;}
-function simStep(dtReal){const b=SIM.boat,dt=1/240;let n=Math.round(Math.min(dtReal,0.05)*SIM.speed/dt);
+function simStep(dtReal){const b=SIM.boat,dt=1/240,h0=SIM.heave;let n=Math.round(Math.min(dtReal,0.05)*SIM.speed/dt);
   const lat=Math.abs(Math.sin(SIM.head*D2R)),wsg=Math.sin(SIM.head*D2R)>=0?1:-1;b.wind=SIM.windKn*KN;b.sail=SIM.sail;
   let s=seaAtBoat(SIM.t);
   while(n-->0){if(n%8===0)s=seaAtBoat(SIM.t);step(b,dt,SIM.t,s.alpha,lat,wsg);SIM.t+=dt;
@@ -647,12 +770,9 @@ function simStep(dtReal){const b=SIM.boat,dt=1/240;let n=Math.round(Math.min(dtR
   const a=Math.abs(wrapDeg(b.phi/D2R));
   if(a>SW.avs)SIM.capsized=true;else if(SIM.capsized&&a<60){SIM.capsized=false;SIM.recovered=true;}
   SIM.trace.push([SIM.t,wrapDeg(b.phi/D2R)]);while(SIM.trace.length&&SIM.trace[0][0]<SIM.t-30)SIM.trace.shift();
+  autoBreak();
+  SIM.hv=dtReal>0?(SIM.heave-h0)/Math.min(dtReal,0.05):0;
   if(SIM.brk&&SIM.t>SIM.brk.t0+(70-SIM.brk.s0)/SIM.brk.c)SIM.brk=null;}
-function drawOcean(){const pos=oGeo.attributes.position,t=SIM.t,brk=SIM.brk,Hs=Math.max(SIM.H,0.3);
-  for(let i=0;i<pos.count;i++){const x=oX[i],z=oZ[i],e=etaW(x,z,t),eb=etaB(x,z,t);pos.setY(i,e+eb);
-    const foam=Math.min(1,Math.max(0,(brk?eb/brk.H-0.6-0.25*Math.sin(x*1.3+z*0.7)*Math.sin(z*1.1-x*0.4):0)*3.2)+Math.max(0,(e/Hs-0.42)*1.3*(SIM.H/(G0*SIM.T*SIM.T/6.283)>0.07?1:0.35)));
-    const dk=Math.max(-0.08,Math.min(0.08,e/Hs*0.1));oCol[i*3]=0.09+dk*0.5+0.85*foam;oCol[i*3+1]=0.30+dk+0.65*foam;oCol[i*3+2]=0.42+dk+0.55*foam;}
-  pos.needsUpdate=true;oGeo.attributes.color.needsUpdate=true;oGeo.computeVertexNormals();}
 function placeShip(){const b=SIM.boat;ship.position.set(PIV.x,SIM.heave+PIV.y,0);ship.rotation.set(b.phi,0,SIM.pitch,'ZXY');}
 // ---- UI panel ----
 const sPanel=document.createElement('div');sPanel.id='sPanel';sPanel.style.display='none';
@@ -668,7 +788,7 @@ ${sl('sH','Wave height',0,12,0.1,1.6)}${sl('sT','Period',2.5,16,0.1,3.6)}${sl('s
 <div class="sh">Wind &amp; sail</div>
 ${sl('sW','True wind',0,60,1,0)}<select id="sSail">${Object.entries(SAILS).map(([k,v])=>`<option value="${k}">${v.n} (${v.A} m²)</option>`).join('')}</select>
 <div class="sh">Breaking wave</div>
-${sl('sB','Breaker height',1,9,0.1,3.6)}<div class="btns" style="margin:4px 0 0"><button id="sBrk">Send breaking wave</button></div>
+${sl('sB','Breaker height',1,9,0.1,3.6)}<div class="btns" style="margin:4px 0 0"><button id="sBrk">Send breaking wave</button></div><label style="margin-top:4px"><input type="checkbox" id="sAuto" checked> Breaking crests in steep / storm seas</label>
 <div class="sh">Response</div>
 <div id="sStat"></div><table id="sOut"></table>
 <canvas id="sGZ" width="560" height="250"></canvas><canvas id="sTr" width="560" height="150"></canvas>
@@ -681,12 +801,12 @@ const $=id=>document.getElementById(id);
 const fmtHd=d=>d<=15?'ahead':d<70?'fwd quarter (stbd)':d<=110?'abeam (stbd)':d<165?'aft quarter (stbd)':'astern';
 function readUI(){SIM.H=+$('sH').value;SIM.T=+$('sT').value;SIM.head=+$('sHd').value;SIM.kn=+$('sKn').value;SIM.windKn=+$('sW').value;SIM.sail=$('sSail').value;SIM.bH=+$('sB').value;
   SIM.irr=document.querySelector('input[name=sKind]:checked').value==='irr';
-  $('sHV').textContent=(SIM.irr?'Hs ':'')+SIM.H.toFixed(1)+' m';$('sTV').textContent=(SIM.irr?'Tp ':'')+SIM.T.toFixed(1)+' s';$('sHdV').textContent=SIM.head+'° '+fmtHd(SIM.head);
+  SIM.auto=$('sAuto').checked;buildSea();$('sHV').innerHTML=(SIM.irr?'Hs ':'')+SIM.H.toFixed(1)+' m'+(SIM.limited?` <span style="color:#c0392b">→ ${SIM.Hmax.toFixed(1)} m max at ${SIM.T.toFixed(1)} s</span>`:'');$('sTV').textContent=(SIM.irr?'Tp ':'')+SIM.T.toFixed(1)+' s';$('sHdV').textContent=SIM.head+'° '+fmtHd(SIM.head);
   $('sKnV').textContent=SIM.kn+' kn';$('sWV').textContent=SIM.windKn+' kn';$('sBV').textContent=SIM.bH.toFixed(1)+' m · '+Math.round(SIM.bH/SW.loa*100)+'% LOA';buildSea();}
 sPanel.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',()=>{if(e.id!=='sPre')readUI();}));
 $('sPlay').onclick=()=>{SIM.run=!SIM.run;$('sPlay').textContent=SIM.run?'Pause':'Play';};
-function simReset(){Object.assign(SIM.boat,{phi:0,om:0,maxPhi:0,impulse:0});SIM.t=0;SIM.trace=[];SIM.brk=null;SIM.capsized=SIM.recovered=false;SIM.heave=0;SIM.pitch=0;}
-$('sReset').onclick=simReset;$('sBrk').onclick=sendBreaker;
+function simReset(){Object.assign(SIM.boat,{phi:0,om:0,maxPhi:0,impulse:0});SIM.t=0;SIM.trace=[];SIM.brk=null;SIM.capsized=SIM.recovered=false;SIM.heave=0;SIM.pitch=0;SIM.nBrk=0;SIM.nextChk=8;}
+$('sReset').onclick=simReset;$('sBrk').onclick=()=>sendBreaker();
 sPanel.querySelectorAll('button[data-sp]').forEach(b=>b.onclick=()=>{SIM.speed=+b.dataset.sp;sPanel.querySelectorAll('button[data-sp]').forEach(q=>q.classList.toggle('on',q===b));});
 const PRESETS=[
  ['Calm anchorage',{k:'reg',H:0.3,T:3,hd:90,kn:0,w:8,s:'bare'}],
@@ -695,6 +815,8 @@ const PRESETS=[
  ['Overpressed: 30 kn on the beam, full sail',{k:'irr',H:1.5,T:6,hd:90,kn:6,w:30,s:'full'}],
  ['Gale on the beam, storm sails',{k:'irr',H:5,T:9,hd:90,kn:3,w:40,s:'storm'}],
  ['Southern Ocean storm, running',{k:'irr',H:9,T:13,hd:160,kn:5,w:55,s:'bare'}],
+ ['Survival storm 12 m / 60 kn — beam-on',{k:'irr',H:12,T:14,hd:90,kn:0,w:60,s:'bare'}],
+ ['Survival storm 12 m / 60 kn — running off',{k:'irr',H:12,T:14,hd:175,kn:5,w:60,s:'bare'}],
  ['Knockdown test — breaker 30 % LOA',{k:'reg',H:0.5,T:6,hd:90,kn:0,w:0,s:'bare',b:3.6,go:1}],
  ['Capsize test — breaker 55 % LOA',{k:'reg',H:0.5,T:6,hd:90,kn:0,w:0,s:'bare',b:6.6,go:1}],
 ];
@@ -721,7 +843,7 @@ function drawTr(){const c=$('sTr'),x=c.getContext('2d'),W=c.width,H=c.height,L=4
   x.strokeStyle='#c9d3da';x.fillStyle='#5a6670';[-lim,0,lim].forEach(v=>{x.beginPath();x.moveTo(L,py(v));x.lineTo(W-R,py(v));x.stroke();x.fillText((v>0?'P':v<0?'S':'')+Math.abs(v)+'°',0,py(v)+5);});
   x.strokeStyle='#1c6a96';x.lineWidth=2;x.beginPath();tr.forEach((p,i)=>(i&&Math.abs(p[1]-tr[i-1][1])<90)?x.lineTo(px(p[0]),py(p[1])):x.moveTo(px(p[0]),py(p[1])));x.stroke();x.fillText('heel, last 30 s',W-160,16);}
 function simReadout(){const b=SIM.boat,d=wrapDeg(b.phi/D2R),a=Math.abs(d),rm=gzDeg(a)*SW.disp,Tn=naturalPeriod(b);
-  const q=SIM.comps.reduce((p,c)=>c.a>p.a?c:p,{a:0,we:1,w:1,k:1}),Te=Math.abs(2*Math.PI/q.we),lam=2*Math.PI/q.k,st=SIM.H/lam,res=Te/Tn;
+  const q=SIM.comps.reduce((p,c)=>c.a>p.a?c:p,{a:0,we:1,w:1,k:1}),Te=Math.abs(2*Math.PI/q.we),lam=2*Math.PI/q.k,st=SIM.Heff/lam,res=Te/Tn;
   let s,c;if(SIM.capsized){s='CAPSIZED: inverted beyond AVS '+SW.avs.toFixed(0)+'°';c='#c0392b';}
   else if(a>90){s='KNOCKDOWN: mast in the water';c='#c0392b';}else if(a>45){s='Severe roll: rail and coachroof under';c='#d35400';}
   else if(a>25){s='Heavy rolling';c='#d98a1c';}else{s='Within normal limits';c='#2e7d5a';}
@@ -732,17 +854,19 @@ function simReadout(){const b=SIM.boat,d=wrapDeg(b.phi/D2R),a=Math.abs(d),rm=gzD
    +r('Righting moment',`${Math.round(rm).toLocaleString()} kg·m (${Math.round(rm/(SW.gzMax*SW.disp)*100)}% of max)`,rm<0)
    +r('Natural roll period',Tn.toFixed(2)+' s')+r('Encounter period',(q.a?Te.toFixed(2)+' s':'—'))
    +r('Te / Tn',q.a?res.toFixed(2)+(res>0.75&&res<1.35?' · resonance':''):'—',q.a&&res>0.75&&res<1.35)
+   +(SIM.limited?r('Impossible sea',`${SIM.H.toFixed(1)} m at ${SIM.T.toFixed(1)} s can't exist (λ ${SIM.lam.toFixed(1)} m); breaks at ${SIM.Hmax.toFixed(1)} m`,true):'')
+   +r('Breaking crests this run',String(SIM.nBrk||0),(SIM.nBrk||0)>0)
    +r('Wavelength · steepness',q.a?`${lam.toFixed(0)} m · 1/${(1/st).toFixed(0)}${st>1/7?' · breaking':st>1/10?' · steep':''}`:'—',st>1/10)
    +r('Wind heel moment',`${Math.round(0.5*RHOA*(SIM.windKn*KN)**2*SAILS[SIM.sail].A*SAILS[SIM.sail].h/G0*Math.abs(Math.sin(SIM.head*D2R))).toLocaleString()} kg·m`);}
 let sFrame=0;
-function simToggle(on){SIM.on=on;sPanel.style.display=on?'':'none';ocean.visible=on;grid.visible=!on&&!water.visible;if(on){water.visible=false;$('tWater').checked=false;}
+function simToggle(on){SIM.on=on;sPanel.style.display=on?'':'none';ocean.visible=skyDome.visible=spray.visible=on;grid.visible=!on&&!water.visible;if(on){water.visible=false;$('tWater').checked=false;}
   if(on&&$('tMaint').checked){$('tMaint').checked=false;}
-  scene.fog.near=on?45:70;scene.fog.far=on?125:180;
+  scene.fog.near=on?300:70;scene.fog.far=on?2500:180;if(!on)scene.fog.color.set(0xcfe0ea);camera.near=on?0.3:0.1;camera.far=on?3200:500;camera.updateProjectionMatrix();
   if(!on){ship.position.set(PIV.x,PIV.y,0);ship.rotation.set(0,0,0);}else{readUI();go('sim');}}
 $('tSim').onchange=e=>{simToggle(e.target.checked);$('bSim').textContent=e.target.checked?'■ Close simulator':'▶ Wave roll simulator';try{history.replaceState(null,'',e.target.checked?'#wave-sim':location.pathname);}catch(_){}};
 $('bSim').onclick=()=>{$('tSim').checked=!$('tSim').checked;$('tSim').onchange({target:$('tSim')});};
 if(location.hash==='#wave-sim')setTimeout(()=>$('bSim').onclick(),50);
-function simFrame(dt){if(!SIM.on)return;if(SIM.run)simStep(dt);placeShip();drawOcean();
+function simFrame(dt){if(!SIM.on)return;if(SIM.run)simStep(dt);placeShip();updateOcean(SIM.run?dt:0);
   if(sFrame++%3===0){simReadout();drawGZ();drawTr();}}
 readUI();
 
