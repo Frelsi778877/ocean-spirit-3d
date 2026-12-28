@@ -12,6 +12,8 @@ An interactive Three.js model of **Ocean Spirit (SA32A)**, a Dudley Dix–design
 - **Toggles:** water, rig, netting, canvas, wireframe.
 - **Maintenance overlay:** exterior maintenance items pinned to where they are on the boat and coloured by status. The data is a snapshot from the owner's maintenance tracker.
 
+Working on the model, with or without an AI assistant: start with [AGENTS.md](AGENTS.md).
+
 ## The boat
 
 | | |

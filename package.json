@@ -1,0 +1,14 @@
+{
+  "name": "ocean-spirit-3d",
+  "private": true,
+  "type": "module",
+  "description": "Developer tools only. The model itself is index.html and needs no build.",
+  "scripts": {
+    "check": "node tools/check.mjs",
+    "export-scene": "node tools/export-scene.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.50.0",
+    "three": "0.128.0"
+  }
+}
